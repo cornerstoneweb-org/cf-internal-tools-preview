@@ -93,7 +93,11 @@ export const CONTENT = {
   ],
   hrDocs: {
     payDatesPdf: "../../shared/assets/docs/hr/2026-Pay-Dates.pdf",
-    holidaysPdf: "../../shared/assets/docs/hr/2027-Holidays.pdf",
+    // One button per year on the Holidays page.
+    holidaysPdf: [
+      { label: "2026 PDF", url: "../../shared/assets/docs/hr/2026-Holidays.pdf" },
+      { label: "2027 PDF", url: "../../shared/assets/docs/hr/2027-Holidays.pdf" },
+    ],
     handbookPdf: HANDBOOK_PDF,
   },
 
@@ -324,7 +328,8 @@ export const CONTENT = {
           reviewEvery: 12,
           links: [
             { label: "See all holidays", url: "#/holidays" },
-            { label: "Download PDF", url: "../../shared/assets/docs/hr/2027-Holidays.pdf", download: true },
+            { label: "Download 2026 PDF", url: "../../shared/assets/docs/hr/2026-Holidays.pdf", download: true },
+            { label: "Download 2027 PDF", url: "../../shared/assets/docs/hr/2027-Holidays.pdf", download: true },
           ],
         },
         {
