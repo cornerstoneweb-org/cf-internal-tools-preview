@@ -95,7 +95,7 @@ export const CONFIG = {
     hbCount: (n, term) => term ? `${n} ${n === 1 ? "section mentions" : "sections mention"} "${term}"` : `${n} sections`,
     hbNone: "Nothing in the handbook matches that. Try a shorter word, or ask HR.",
     hbPdf: "Open the PDF",
-    hbPage: (n) => `Page ${n}`,
+    hbPage: (n) => (n ? `Page ${n}` : ""),
     hbEdition: (e) => `Edition: ${e}`,
     hbExpand: "Expand all",
     hbCollapse: "Collapse all",

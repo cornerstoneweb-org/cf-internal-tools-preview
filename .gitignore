@@ -41,3 +41,21 @@ brand-assets/
 *.tsv
 *.docx
 *.doc
+
+# Impeccable design skill (.claude/skills/impeccable). Its checker binary
+# downloads to ~/.impeccable/ (outside the repo); these catch any copy or
+# scratch state it writes inside the project. Keep committed: config.json,
+# design.json and critique/ reports. See docs/tools/impeccable.md.
+.claude/skills/impeccable/scripts/bin/
+.impeccable/bin/
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.impeccable/hook-sessions/
+.impeccable/live/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/build/
+.impeccable/questions/
+.impeccable/seed-salt
+.impeccable/comp.png
+.claude/settings.local.json

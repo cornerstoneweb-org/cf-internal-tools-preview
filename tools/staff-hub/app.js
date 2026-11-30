@@ -681,10 +681,21 @@ function datesPage(section, headers, rows, pdf) {
     ${rows.some((r) => r.key < today) ? `<button type="button" class="linkish past-toggle" id="past-toggle">Show earlier dates (${rows.filter((r) => r.key < today).length})</button>` : ""}
     <table class="dates hide-past" id="dates">
       <thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
-      <tbody>${rows.map((r, i) => `<tr class="${r.key < today ? "is-past" : ""}${i === nextIdx ? " is-next" : ""}">
+      <tbody>${rows.map((r, i) => `${yearRow(rows, i, today, headers.length)}<tr class="${r.key < today ? "is-past" : ""}${i === nextIdx ? " is-next" : ""}">
         ${r.cells.map((c, j) => `<td>${j === 0 && i === nextIdx ? `<span class="next-tag">Next</span> ` : ""}${esc(c)}</td>`).join("")}</tr>`).join("")}
       </tbody>
     </table>`;
+}
+
+// A "2027" row where the year changes, so Dec 28 and Dec 28 a year later
+// can't be confused. Only when the table spans more than one year. The row
+// folds away with the past dates when every date in its year has passed.
+function yearRow(rows, i, today, cols) {
+  const yr = (r) => r.key.slice(0, 4);
+  if (new Set(rows.map(yr)).size < 2) return "";
+  if (i > 0 && yr(rows[i - 1]) === yr(rows[i])) return "";
+  const lastOfYear = rows.filter((r) => yr(r) === yr(rows[i])).at(-1);
+  return `<tr class="yr${lastOfYear.key < today ? " is-past" : ""}"><th colspan="${cols}" scope="colgroup">${esc(yr(rows[i]))}</th></tr>`;
 }
 
 // Upcoming dates first; earlier ones fold away behind a toggle.
