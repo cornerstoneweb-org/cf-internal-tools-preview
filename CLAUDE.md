@@ -29,3 +29,11 @@ live repo (cf-internal-tools) are pushed only after Ryan says "ship it".
 
 Port 4173 on Ryan's Mac is an always-on server for the live clone, so it
 won't show changes made here.
+
+## Design tool
+
+The Impeccable design skill lives in `.claude/skills/impeccable/` (used for
+critique, audit and polish passes; telemetry off in `.claude/settings.json`).
+Our brand rules in `DESIGN.md` and `PRODUCT.md` win over its defaults, and
+the "4 Dashboard" look staff picked stays. Details and how to remove it:
+`docs/tools/impeccable.md`.
