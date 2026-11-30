@@ -549,7 +549,9 @@ body.is-locked .gnav, body.is-locked .main, body.is-locked .skip, body.is-locked
 /* ---------- HR dates ---------- */
 .card-body .soft { color: var(--faint); }
 .card-body b { color: var(--ink); }
-.page-head .dl-btn { margin-left: auto; align-self: center; }
+.page-head .dl-btn, .page-head .dl-btns { margin-left: auto; align-self: center; }
+.page-head .dl-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.page-head .dl-btns .dl-btn { margin-left: 0; }
 .dates { width: 100%; max-width: 720px; border-collapse: separate; border-spacing: 0; background: var(--card);
   border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; font-size: .95rem; }
 .dates th { text-align: left; font-size: .8rem; font-weight: 600; color: var(--faint);
@@ -561,7 +563,7 @@ body.is-locked .gnav, body.is-locked .main, body.is-locked .skip, body.is-locked
 .next-tag { display: inline-block; font-size: .72rem; font-weight: 600;
   background: var(--lime-d); color: #fff; padding: 2px 8px; border-radius: 999px; margin-right: 8px; vertical-align: 1px; }
 @media (max-width: 620px) {
-  .page-head .dl-btn { margin-left: 0; }
+  .page-head .dl-btn, .page-head .dl-btns { margin-left: 0; }
   .dates { font-size: .85rem; }
   .dates th, .dates td { padding: 9px 11px; }
 }

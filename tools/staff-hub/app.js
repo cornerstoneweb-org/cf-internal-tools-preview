@@ -661,6 +661,13 @@ function dynamicBody(card) {
   return esc(card.body);
 }
 
+// pdf is one URL ("Download PDF") or a list of { label, url } (one button each).
+function pdfButtons(pdf) {
+  if (!pdf) return "";
+  const list = Array.isArray(pdf) ? pdf.map((p) => ({ label: `Download ${p.label}`, url: p.url })) : [{ label: "Download PDF", url: pdf }];
+  return `<div class="dl-btns">${list.map((p) => `<a class="btn btn-ghost dl-btn" href="${esc(p.url)}" download target="_blank" rel="noopener">${esc(p.label)}</a>`).join("")}</div>`;
+}
+
 function datesPage(section, headers, rows, pdf) {
   const parent = sections().find((x) => x.id === section.parent);
   const today = ymd(new Date());
@@ -669,7 +676,7 @@ function datesPage(section, headers, rows, pdf) {
     <div class="page-head has-accent" style="--sec:${ac(section)}">
       <div><h1 class="page-title">${esc(section.title)}</h1>
       <p class="page-sub">${esc(section.blurb)}</p></div>
-      ${pdf ? `<a class="btn btn-ghost dl-btn" href="${esc(pdf)}" download target="_blank" rel="noopener">Download PDF</a>` : ""}
+      ${pdfButtons(pdf)}
     </div>
     ${rows.some((r) => r.key < today) ? `<button type="button" class="linkish past-toggle" id="past-toggle">Show earlier dates (${rows.filter((r) => r.key < today).length})</button>` : ""}
     <table class="dates hide-past" id="dates">
