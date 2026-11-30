@@ -288,16 +288,15 @@ export const CONTENT = {
       reviewEvery: 6,
       cards: [
         {
-          title: "Open Enrollment",
-          body: "Choose your benefits in Employee Navigator, our new benefits provider. Due Friday, Nov 6. Your elections only count once you sign at the end.",
+          title: "Employee Navigator",
+          body: "Our benefits portal. See your medical, dental and vision coverage, check who is covered, and make changes after a life event. Questions? Contact HR.",
           owner: "Bou",
-          reviewed: "2026-11-02",
+          reviewed: "2026-11-30",
           reviewEvery: 12,
           links: [
             { label: "Log in to Employee Navigator", url: "https://www.employeenavigator.com/benefits/Account/Login" },
-            { label: "Enrollment guide (8 steps, PDF)", url: "../../shared/assets/docs/hr/Employee-Navigator-Enrollment-Guide.pdf", download: true },
           ],
-          search: "open enrollment benefits insurance medical dental vision employee navigator",
+          search: "employee navigator benefits portal insurance medical dental vision open enrollment",
         },
         {
           title: "Staff Roster",
