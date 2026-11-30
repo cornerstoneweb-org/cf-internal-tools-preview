@@ -184,15 +184,15 @@ export const CONTENT = {
           reviewed: null,
           links: [{ label: "Start a request", url: "https://forms.monday.com/forms/b4b919ea5e6710981ec65e4228f7d248?r=use1" }],
         },
-        {
-          title: "IT Support", icon: "laptop",
-          body: "Something not working? Let us help.",
-          owner: "Dennis",
-          reviewed: null,
-          // The old Wufoo form is retired. Link removed on purpose; a
-          // replacement is a decision, not an oversight.
-          links: [{ label: "Open a ticket", url: null, status: "pending" }],
-        },
+        // IT Support hidden (Ryan, 2026-11-30): Requests shows Facilities only
+        // until an IT request path is decided. The old Wufoo form is retired.
+        // {
+        //   title: "IT Support", icon: "laptop",
+        //   body: "Something not working? Let us help.",
+        //   owner: "Dennis",
+        //   reviewed: null,
+        //   links: [{ label: "Open a ticket", url: null, status: "pending" }],
+        // },
         {
           title: "Facilities", icon: "wrench",
           body: "Repairs and building issues.",

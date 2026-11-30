@@ -31,8 +31,10 @@ export const CONFIG = {
   // just opens Teams.
   teamsContact: { name: "Joe", email: "" },
 
-  // Campuses come from config/site.config.js. Online has no building.
-  campusExclude: ["online"],
+  // Campuses come from config/site.config.js. Online and San Ramon Valley
+  // have no building (Ryan, 2026-11-30). Anyone whose home campus is not on
+  // the list (San Ramon, Central Support, Online) gets nothing pre-picked.
+  campusExclude: ["online", "san-ramon-valley"],
 
   // Demo bar: who you are pretending to be.
   viewers: [
@@ -48,18 +50,23 @@ export const CONFIG = {
     // { id: "keys",   label: "Keys or access",        blurb: "A key, a door that won't lock, an access or alarm problem.", icon: "key" },
   ],
 
-  // Three statuses on purpose. "Waiting on approval" is shown from the
-  // approval itself, not as a fourth status Joe has to remember to set.
+  // Waiting = stuck on something outside the team: parts, a vendor, or an
+  // approval (Ryan, 2026-11-30). Done requests leave the requester's main
+  // list and move to a Completed section with the date they were finished.
   statuses: [
     { id: "new",      label: "New",         tone: "new" },
     { id: "progress", label: "In progress", tone: "progress" },
+    { id: "waiting",  label: "Waiting",     tone: "waiting" },
     { id: "done",     label: "Done",        tone: "done" },
   ],
 
+  // Four levels, each with a plain rule (Ryan, 2026-11-30). Normal is the
+  // form's default. Urgent tells people to call Joe as well.
   priorities: [
-    { id: "emergency", label: "Emergency", blurb: "Safety issue, water, no power, can't lock a door." },
-    { id: "week",      label: "This week", blurb: "Needs attention soon, but nothing is at risk." },
-    { id: "whenever",  label: "Whenever",  blurb: "Fix it when there's time." },
+    { id: "urgent", label: "Urgent", blurb: "A safety issue, or it stops a service or event. Same day." },
+    { id: "high",   label: "High",   blurb: "It's blocking someone's work. Within 2 to 3 days." },
+    { id: "normal", label: "Normal", blurb: "It needs fixing, but people can work around it. Within 2 weeks." },
+    { id: "low",    label: "Low",    blurb: "Nice to have or cosmetic. When there's time." },
   ],
 
   labels: {
@@ -76,13 +83,15 @@ export const CONFIG = {
     newRequest: "New request",
 
     mineEmpty: "You haven't sent any facilities requests yet.",
+    mineNoneOpen: "Nothing open right now. Finished requests are under Completed.",
+    completed: "Completed",
+    doneOn: (d) => `Done ${d}`,
     queueEmpty: "Nothing matches these filters.",
     approvalsEmpty: "Nothing is waiting on you.",
 
     formTitle: "New facilities request",
     formType: "What kind of request?",
     formCampus: "Campus",
-    formCampusHint: "Your home campus is picked. Change it if the problem is somewhere else.",
     formLocation: "Where exactly?",
     formLocationHint: "Room, building or area. \"Kids wing, room 4\" is perfect.",
     formTitleLabel: "What's going on?",
@@ -90,6 +99,7 @@ export const CONFIG = {
     formDetails: "Details",
     formDetailsHint: "Anything that helps: when it started, what you tried, how bad it is.",
     formPriority: "How urgent?",
+    formPriorityNote: "The facilities team may adjust the priority after taking a look. We'll do our best to let you know if it changes.",
     formPhotos: "Photos",
     formPhotosHint: "Optional, up to 4. A picture saves a trip.",
     formKeysWho: "Who needs access?",
@@ -104,17 +114,28 @@ export const CONFIG = {
 
     sent: (id) => `Request #${id} sent. The facilities team got a Teams message.`,
 
+    // Tile headings start with whose numbers they are: "My open", "All urgent".
+    tileWhoAll: "All",
+    tileWhoMe: "My",
+    tileWhoNone: "Unassigned",
+    tileWhoName: (name) => `${name}'s`,
     tileOpen: "Open",
-    tileOpenN: "New plus in progress",
-    tileEmergency: "Emergency",
+    tileOpenN: "Everything not done yet",
+    tileEmergency: "Urgent",
     tileEmergencyN: "Open and urgent",
     tileOld: "Older than 7 days",
     tileOldN: "Still open",
     tileApproval: "Waiting on Ryan",
     tileApprovalN: "Sent for approval",
-    byCampus: "Open by campus",
+    byCampus: "Total open by campus",
 
     filterAll: "All",
+    filterAllCampuses: "All campuses",
+    filterAllPriorities: "Any priority",
+    filterAllOpen: "All open",
+    filterAnyone: "Anyone",
+    filterMe: "Me",
+    filterAssigned: "Assigned to",
     filterOpen: "Open",
     filterMine: "Assigned to me",
     filterUnassigned: "Unassigned",

@@ -23,31 +23,30 @@ colors:
   faint: "#6E6E73"
 typography:
   display:
-    fontFamily: "DM Sans, -apple-system, BlinkMacSystemFont, system-ui, Segoe UI, Roboto, sans-serif"
+    fontFamily: "gotham, Helvetica Neue, Arial, sans-serif"
     fontSize: "clamp(2.5rem, 6.4vw, 4.25rem)"
     fontWeight: 700
     lineHeight: 1.02
     letterSpacing: "-0.04em"
   headline:
-    fontFamily: "DM Sans, -apple-system, BlinkMacSystemFont, system-ui, Segoe UI, Roboto, sans-serif"
+    fontFamily: "gotham, Helvetica Neue, Arial, sans-serif"
     fontSize: "clamp(2.1rem, 5vw, 3rem)"
     fontWeight: 700
     lineHeight: 1.04
     letterSpacing: "-0.035em"
   title:
-    fontFamily: "DM Sans, -apple-system, BlinkMacSystemFont, system-ui, Segoe UI, Roboto, sans-serif"
+    fontFamily: "gotham, Helvetica Neue, Arial, sans-serif"
     fontSize: "1.2rem"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.02em"
   body:
-    fontFamily: "DM Sans, -apple-system, BlinkMacSystemFont, system-ui, Segoe UI, Roboto, sans-serif"
+    fontFamily: "gotham, Helvetica Neue, Arial, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.5
-    fontFeature: "\"cv11\", \"ss01\""
   label:
-    fontFamily: "DM Sans, -apple-system, BlinkMacSystemFont, system-ui, Segoe UI, Roboto, sans-serif"
+    fontFamily: "gotham, Helvetica Neue, Arial, sans-serif"
     fontSize: "11px"
     fontWeight: 600
     lineHeight: 1.3
@@ -120,7 +119,7 @@ components:
 
 **Creative North Star: "The Welcoming Lobby"**, worn in the **"Connected"** look (October 25, 2026).
 
-**Dashboard (current, chosen by staff vote Oct 29, 2026).** Light blue-grey ground (#E9F0F4) with white rounded cards. On computers a white sidebar holds the sections and each person's quick links, and the top bar has the search box and "New request". Home opens with "Hi, name / Welcome to the Staff Hub", the date, a Heads up card, a "This week" strip (today, paydays, holidays, the notice's date), a Start a request table, Quick links, section cards and the staff values. Phones keep the bottom tab bar. Type is DM Sans. The mockup that set this look is `mockups/` (Dashboard). It replaced the short-lived "Connected" look (dark pixel hero) from Oct 25.
+**Dashboard (current, chosen by staff vote Oct 29, 2026).** Light blue-grey ground (#E9F0F4) with white rounded cards. On computers a white sidebar holds the sections and each person's quick links, and the top bar has the search box and "New request". Home opens with "Hi, name / Welcome to the Staff Hub", the date, a Heads up card, a "This week" strip (today, paydays, holidays, the notice's date), a Start a request table, Quick links, section cards and the staff values. Phones keep the bottom tab bar. Type is Gotham, the church brand font (switched from DM Sans on Nov 30, 2026). The mockup that set this look is `mockups/` (Dashboard). It replaced the short-lived "Connected" look (dark pixel hero) from Oct 25.
 
 The hub should feel like walking into a Cornerstone lobby on a weekday: bright, calm, clearly signed, and someone has already thought about where you need to go. Most staff are pastors, not technologists, so the look earns trust by being obvious. Big plain headings, one clear action color, and generous space mean nobody has to hunt.
 
@@ -131,7 +130,7 @@ Density is relaxed on desktop and the same content stacks to a single column on 
 **Key Characteristics:**
 - Calm grey ground, white cards, soft shadows, almost no borders.
 - Cornerstone Teal for actions and links; each section owns one CF accent as a small dot.
-- DM Sans with tight, confident headline tracking.
+- Gotham with tight, confident headline tracking.
 - Pill buttons and generously rounded cards (20px).
 - Frosted glass bars: top nav on desktop, tab bar on phone.
 
@@ -171,8 +170,8 @@ A quiet neutral room with Cornerstone's teal as the voice and orange and lime as
 
 ## Typography
 
-**Display Font:** DM Sans (with -apple-system, system-ui fallback)
-**Body Font:** DM Sans
+**Display Font:** Gotham (the church brand font, from Adobe Fonts kit `edp7kyx`, project "CF Website"), with Helvetica Neue and Arial fallback
+**Body Font:** Gotham
 
 **Character:** One family doing everything. Headlines are bold with tight negative tracking so they read as confident and modern; body text stays at a comfortable 16px with relaxed line height so it reads easily for anyone.
 

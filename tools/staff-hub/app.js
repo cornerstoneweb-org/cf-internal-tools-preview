@@ -6,7 +6,7 @@ import { getSession, isStaff, displayName, userMeta, signIn, signOut, myRoles, s
 import { watchForNewVersion } from "../../shared/js/version-check.js";
 import { toast } from "../../shared/js/ui.js";
 import { mountFacilities } from "../facilities/facilities.js";
-import { mountBudget } from "./budget.js";
+import { mountBudget, hasBudget } from "./budget.js";
 
 const LIB = "../../shared/assets/brand/library/";
 
@@ -208,9 +208,11 @@ const liveSections = () => sections().filter((s) => s.enabled);
 // Sections placed on Home have no page of their own, so they stay out of the
 // nav and off the router.
 const onHome = (s) => s.placement === "home";
+let showBudgetNav = true;   // set at sign-in by hasBudget(); false hides Budget from the menus
 const navSections = () =>
   sections()
     .filter((s) => !onHome(s) && s.placement !== "linked")
+    .filter((s) => s.layout !== "budget" || showBudgetNav)
     .filter((s) => s.enabled || CONFIG.features.showDisabled)
     .sort((a, b) => Number(b.enabled) - Number(a.enabled));  // live first, parked last
 const allCards = () => liveSections().flatMap((s) => s.cards.map((c) => ({ card: c, section: s })));
@@ -239,7 +241,17 @@ const haystack = (card, section) => [
 ].filter(Boolean).join(" ").toLowerCase();
 
 /* ================= pieces ================= */
-const linkStatus = (link) => link.status ?? (link.url ? "ok" : "pending");
+// Only https, mailto, in-page (#) and same-site links count as live. Anything
+// else (javascript:, data: and the like) is treated as not ready, so a bad
+// value saved in hub_cards can never become a clickable link.
+const safeHref = (u) => {
+  const t = String(u ?? "").replace(/[\u0000-\u0020]/g, "");
+  return Boolean(t) && (!/^[a-z][a-z0-9+.-]*:/i.test(t) || /^(https|mailto):/i.test(t));
+};
+const linkStatus = (link) => {
+  const st = link.status ?? (link.url ? "ok" : "pending");
+  return st === "ok" && !safeHref(link.url) ? "pending" : st;
+};
 
 // A card is "coming soon" when it has links and not one of them is live.
 // Nothing on it is actionable yet, so the whole card goes quiet.
@@ -309,13 +321,16 @@ function greetingText() {
 
 function homeView() {
   const L = CONFIG.labels;
-  // "Dashboard" look (Oct 29): the greeting and date, then cards. Search
-  // lives in the top bar on every page.
+  // "Dashboard" look (Oct 29), top reworked Nov 30 (Ryan picked option A):
+  // the greeting on the left, This week on the right in place of the date
+  // pill (it already marks today). Phones keep the date pill and get This
+  // week at the bottom. Search lives in the top bar on every page.
   const head = CONFIG.features.greeting
-    ? `${noticeCardHTML()}<div class="dhead">
-         <div><h1>${esc(withName(greetingText()))}<span>${esc(L.heroWelcome)}</span></h1>
-           <p>${esc(L.heroLine)}</p></div>
+    ? `${noticeCardHTML()}<div class="dhead dhead-week">
+         <div><h1>${esc(withName(greetingText()))}</h1>
+           <p>${esc(L.heroWelcome)}. ${esc(L.heroLine)}</p></div>
          <span class="ddate">${ICONS.clock}${esc(DATE_FMT.format(new Date()))}</span>
+         ${weekCardHTML("top")}
        </div>`
     : `<div class="welcome">
          <h1>${esc(L.welcomeTitle)}</h1>
@@ -432,7 +447,9 @@ function homeView() {
   void browse;
   // On phones the calendar drops to the bottom instead (Ryan, Nov 10): the
   // same card is built twice and CSS shows one per screen size.
-  return `${head}<div class="drow dtop">${valueOfWeekHTML()}${weekCardHTML("top")}</div>${start}${quick}${values}${tiles}${panels}${weekCardHTML("end")}`;
+  // Nov 30 (option A): the staff value moved under "Jump right in" as a
+  // quiet one-line band instead of a card beside This week.
+  return `${head}${start}${valueOfWeekHTML()}${quick}${values}${tiles}${panels}${weekCardHTML("end")}`;
 }
 
 // One staff value a week, in order, changing every Monday on its own.
@@ -1339,7 +1356,9 @@ function route() {
   if (id === "facilities" && FACILITIES_ON) {
     renderNav("requests");
     $("search").placeholder = CONFIG.labels.searchPlaceholder;
-    mountFacilities($("view"), { userName: firstName, toast, followHub: true });
+    // Home campus pre-fills the request form. Follows "view as", like the name.
+    const me = viewingAs ?? STAFF.find((p) => p.email.toLowerCase() === signedInEmail.toLowerCase());
+    mountFacilities($("view"), { userName: firstName, toast, followHub: true, homeCampusCode: me?.campus_code ?? null });
     return;
   }
 
@@ -1611,6 +1630,8 @@ async function start() {
   const wanted = rememberedViewAs()?.toLowerCase();
   viewingAs = (isAdmin && wanted && STAFF.find((p) => p.email.toLowerCase() === wanted)) || null;
   if (!viewingAs) forgetViewAs();
+  showBudgetNav = await hasBudget({ signedInEmail: session.user.email, viewingAsEmail: viewingAs?.email, isAdmin,
+    person: viewingAs ?? staff.find((p) => p.email?.toLowerCase() === session.user.email?.toLowerCase()) });
   loadHandbook(handbook);
   // Labor law notices become cards too, so the main search finds "sick leave".
   const labor = sections().find((x) => x.id === "laborlaw");

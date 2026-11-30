@@ -15,3 +15,9 @@
 -- 24 of 24 checks passed. Security advisor: only expected notices
 -- (private.app_roles has no policies on purpose; public.my_roles is a
 -- definer function on purpose and returns only the caller's own roles).
+--
+-- 2026-11-30, migration 0014: names come from staff_directory (fallback:
+-- email), only admin can approve/decline or change a decided approval,
+-- decider and time always set by the database. Retested as anon, a non-CF
+-- account, staff A, staff B, facilities and admin in a rolled-back
+-- transaction: 8 of 8 passed. Security advisor: same expected notices.

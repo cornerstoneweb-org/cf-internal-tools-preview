@@ -602,6 +602,30 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
 
 const noBudget = () => `${head()}<section class="dcard bg-empty"><h2>${esc(L.noneTitle)}</h2><p>${esc(L.noneBody)}</p></section>`;
 
+/* ---------- who gets the Budget link ---------- */
+// The sidebar hides Budget for anyone with no budget (Ryan, 2026-11-30). One
+// light read of the person's own access rows (RLS already limits staff to
+// their own; an admin viewing as someone filters to that person). Admins
+// (not viewing as), the lead and executive pastor, and everyone on the demo
+// site (sample budgets) always keep it. If the check fails, keep the link:
+// the page itself still says "You don't have a budget assigned".
+export async function hasBudget({ signedInEmail, viewingAsEmail, person, isAdmin = false }) {
+  if (isAdmin && !viewingAsEmail) return true;
+  if (/lead pastor|executive pastor/i.test(person?.title ?? "")) return true;
+  if (DEMO) return true;
+  const email = (viewingAsEmail ?? signedInEmail ?? "").toLowerCase();
+  if (!email) return false;
+  try {
+    const supabase = await getClient();
+    const { data, error } = await supabase.from("budget_access").select("budget_id").eq("email", email).limit(1);
+    if (error) throw error;
+    return data.length > 0;
+  } catch (e) {
+    console.warn("[budget] access check", e?.message);
+    return true;
+  }
+}
+
 /* ---------- mount ---------- */
 let ticket = 0;
 let range = null;   // { from, to } once someone changes it; null is year to date

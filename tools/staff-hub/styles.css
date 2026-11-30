@@ -1240,3 +1240,20 @@ body.is-viewing-as .preview-badge { bottom: 78px; }
 /* Central Services and Online: their own group under the campuses (Nov 17). */
 .bg-group-h { margin: 28px 0 4px; font-size: 1.15rem; font-weight: 700; color: var(--ink); }
 .bg-group-sub { margin: 0 0 12px; }
+
+/* ---------- Home top, option A (Nov 30) ----------
+   Greeting left, This week right (it replaces the date pill on wide screens).
+   The staff value is a quiet outlined band under "Jump right in". */
+.dhead-week { align-items: flex-end; }
+.dhead-week .dweek-top { width: min(430px, 46%); flex: none; margin: 0; }
+.dhead-week .ddate { display: none; }
+.dvalue { background: transparent; box-shadow: none; border: 1px solid #D2DEE5; padding: 14px 20px; }
+.dvalue .dvalue-t { display: block; }
+.dvalue .dvalue-t small { display: block; margin-bottom: 2px; }
+.dvalue .dvalue-t b { font-size: 1rem; }
+.dvalue .dvalue-t b::after { content: "."; }
+.dvalue .dvalue-t span, .dvalue .dvalue-t em { margin-left: 6px; }
+@media (max-width: 860px) {
+  .dhead-week .ddate { display: inline-flex; }
+  .dvalue .dvalue-t span, .dvalue .dvalue-t em { display: block; margin-left: 0; }
+}

@@ -1,7 +1,7 @@
 /* Facilities Requests, drawn inside the Staff Hub. Everything is prefixed
    fx- so it can't collide with hub styles. Uses the shared tokens. */
 
-.fx-root { --fx-emergency: #D9480F; --fx-week: var(--orange); --fx-whenever: #A1A1A6; }
+.fx-root { --fx-urgent: #D9480F; --fx-high: var(--orange); --fx-normal: var(--teal); --fx-low: #A1A1A6; }
 
 /* ---------- demo bar ---------- */
 .fx-demo {
@@ -44,18 +44,21 @@
 .fx-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
 .fx-st-new      { background: var(--teal-wash);   color: var(--teal-d); }
 .fx-st-progress { background: var(--orange-wash); color: var(--orange-d); }
+.fx-st-waiting  { background: #EEEEF1;           color: var(--slate); }
 .fx-st-done     { background: var(--lime-wash);   color: var(--lime-d); }
 .fx-ap-pending  { background: #FFE8D6; color: #9A4A0A; }
 .fx-ap-ok       { background: var(--lime-wash); color: var(--lime-d); }
 .fx-ap-no       { background: #EEEEF1; color: var(--faint); }
 .fx-internal    { background: #EDE9FE; color: #5B3FB8; }
-.fx-pri-pill.fx-pri-emergency { background: #FDE4D8; color: #A3360A; }
-.fx-pri-pill.fx-pri-week      { background: #F2F2F5; color: var(--slate); }
-.fx-pri-pill.fx-pri-whenever  { background: #F2F2F5; color: var(--faint); }
+.fx-pri-pill.fx-pri-urgent { background: #FDE4D8; color: #A3360A; }
+.fx-pri-pill.fx-pri-high   { background: var(--orange-wash); color: var(--orange-d); }
+.fx-pri-pill.fx-pri-normal { background: #F2F2F5; color: var(--slate); }
+.fx-pri-pill.fx-pri-low    { background: #F2F2F5; color: var(--faint); }
 
-.fx-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; background: var(--fx-week); }
-.fx-dot.fx-pri-emergency { background: var(--fx-emergency); box-shadow: 0 0 0 4px rgba(217,72,15,.15); }
-.fx-dot.fx-pri-whenever { background: var(--fx-whenever); }
+.fx-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; background: var(--fx-normal); }
+.fx-dot.fx-pri-urgent { background: var(--fx-urgent); box-shadow: 0 0 0 4px rgba(217,72,15,.15); }
+.fx-dot.fx-pri-high { background: var(--fx-high); }
+.fx-dot.fx-pri-low { background: var(--fx-low); }
 
 .fx-id { font-variant-numeric: tabular-nums; color: var(--faint); font-weight: 600; font-size: .85rem; }
 
@@ -148,12 +151,13 @@
 .fx-chip-radio span:hover { background: rgba(0,0,0,.09); }
 .fx-chip-radio input:checked + span { background: var(--jungle); color: #fff; }
 
-.fx-pris { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.fx-pris { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 860px) { .fx-pris { grid-template-columns: repeat(2, 1fr); } }
 .fx-pri-opt > span { display: grid; gap: 4px; height: 100%; padding: 12px 14px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); border: 2px solid transparent; cursor: pointer; }
 .fx-pri-opt b { display: flex; align-items: center; gap: 8px; }
 .fx-pri-opt > span > span { font-size: .82rem; color: var(--slate); }
 .fx-pri-opt input:checked + span { border-color: var(--ink); }
-.fx-pri-opt.fx-pri-emergency input:checked + span { border-color: var(--fx-emergency); background: #FFF6F1; }
+.fx-pri-opt.fx-pri-urgent input:checked + span { border-color: var(--fx-urgent); background: #FFF6F1; }
 
 .fx-warn { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; font-weight: 600; font-size: .92rem; }
 .fx-warn[hidden] { display: none; }
@@ -237,3 +241,27 @@
   .fx-apcard-top { flex-direction: column; }
   .fx-bar { grid-template-columns: 100px 1fr 24px; }
 }
+
+/* ---------- completed requests (My requests) ---------- */
+.fx-filters.fx-filter-row { margin-bottom: var(--space-3); }
+.fx-done { margin-top: var(--space-5); }
+.fx-done > summary {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none;
+  font-weight: 600; color: var(--slate); padding: 6px 2px; margin-bottom: var(--space-2);
+}
+.fx-done > summary::-webkit-details-marker { display: none; }
+.fx-done > summary::before { content: "\203A"; display: inline-block; transition: transform .15s; font-size: 1.1rem; line-height: 1; }
+.fx-done[open] > summary::before { transform: rotate(90deg); }
+.fx-done > summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 6px; }
+.fx-done .fx-row { opacity: .85; }
+
+/* ---------- queue: status tabs (Nov 30) ---------- */
+.fx-stabs { display: flex; flex-wrap: wrap; column-gap: 20px; border-bottom: 1px solid var(--line-2); margin-bottom: 4px; }
+.fx-tab { appearance: none; background: none; border: 0; font: inherit; font-size: .95rem; font-weight: 500; color: var(--slate);
+  padding: 10px 2px; border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.fx-tab.is-on { color: var(--ink); font-weight: 700; border-color: var(--teal-d); }
+.fx-tab.is-done:not(.is-on) { color: var(--faint); }
+.fx-tab:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
+.fx-tab-n { display: inline-block; margin-left: 6px; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: #E2E9EE; color: var(--slate); font-size: .75rem; text-align: center; }
+.fx-tab.is-on .fx-tab-n { background: var(--teal-d); color: #fff; }
+.fx-stabs-gap { flex: 1; }

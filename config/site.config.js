@@ -14,13 +14,15 @@ export const SITE = {
 // custom domain, so this hostname only ever serves the preview copy.
 export const PREVIEW_HOSTS = ["cornerstoneweb-org.github.io"];
 
+// code matches staff_directory.campus_code, so a tool can find someone's
+// home campus. Central Support (CS) has no building of its own.
 export const CAMPUSES = [
-  { id: "livermore", name: "Livermore" },
-  { id: "brentwood", name: "Brentwood" },
-  { id: "walnut-creek", name: "Walnut Creek" },
-  { id: "san-ramon-valley", name: "San Ramon Valley" },
-  { id: "hayward", name: "Hayward" },
-  { id: "online", name: "Online" },
+  { id: "livermore", code: "LV", name: "Livermore" },
+  { id: "brentwood", code: "BW", name: "Brentwood" },
+  { id: "walnut-creek", code: "WC", name: "Walnut Creek" },
+  { id: "san-ramon-valley", code: "SRV", name: "San Ramon Valley" },
+  { id: "hayward", code: "HW", name: "Hayward" },
+  { id: "online", code: "ON", name: "Online" },
 ];
 
 // Feature flags. A tool only appears on the home page and only loads when

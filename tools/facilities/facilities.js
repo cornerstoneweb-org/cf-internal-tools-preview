@@ -17,12 +17,18 @@ import { CAMPUSES } from "../../config/site.config.js";
 import { demoRequests } from "./demo-data.js";
 
 const L = CONFIG.labels;
-const STORE = "cf-facilities-demo-v1";
+const STORE = "cf-facilities-demo-v2";   // v2: new priority names (Nov 30)
 const VIEWER = "cf-facilities-viewer";
 const BASE = "#/facilities";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Photo addresses: only images made in this browser (data:image, blob:) or
+// https links (Supabase Storage signed URLs). Anything else shows nothing.
+const photoSrc = (u) => {
+  const t = String(u ?? "");
+  return /^(data:image\/|blob:|https:\/\/)/i.test(t) ? esc(t) : "";
+};
 
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
@@ -51,7 +57,8 @@ function loadRequests() {
 const state = {
   requests: loadRequests(),
   viewer: CONFIG.viewers.some((v) => v.id === read(VIEWER)) ? read(VIEWER) : "staff",
-  filters: { status: "open", who: "all", campus: "all", q: "" },
+  filters: { status: "open", who: "all", campus: "all", priority: "all", q: "",
+             mineStatus: "open", mineCampus: "all", minePriority: "all" },
   draftPhotos: [],
 };
 if (state.viewer === "eric") state.filters.who = "eric";
@@ -66,16 +73,20 @@ function save() {
 }
 
 /* ================= helpers ================= */
-const campuses = () => CAMPUSES.filter((c) => !CONFIG.campusExclude.includes(c.id));
-// Home campus pre-selects on the form. Real version: the signed-in person's
-// campus_code from staff_directory. Mockup: CONFIG.demoHomeCampus.
-const homeCampus = () => ctxHomeCampus ?? (CONFIG.demo ? CONFIG.demoHomeCampus : null);
-let ctxHomeCampus = null;
+// Alphabetical everywhere: the form, filters and the by-campus panel.
+const campuses = () => CAMPUSES.filter((c) => !CONFIG.campusExclude.includes(c.id))
+  .sort((a, b) => a.name.localeCompare(b.name));
+// Home campus pre-selects on the form: the signed-in person's campus_code
+// from staff_directory, passed in by the hub, silently (no hint). Anyone whose
+// home campus has no facilities location gets nothing picked.
+// CONFIG.demoHomeCampus is only used when the page runs outside the hub.
+let ctxHomeCampus;   // undefined until the hub passes one in
+const homeCampus = () => ctxHomeCampus !== undefined ? ctxHomeCampus : (CONFIG.demo ? CONFIG.demoHomeCampus : null);
 const campusName = (id) => CAMPUSES.find((c) => c.id === id)?.name ?? id;
 const statusOf = (id) => CONFIG.statuses.find((s) => s.id === id) ?? CONFIG.statuses[0];
-const priOf = (id) => CONFIG.priorities.find((p) => p.id === id) ?? CONFIG.priorities[1];
+const priOf = (id) => CONFIG.priorities.find((p) => p.id === id) ?? CONFIG.priorities.find((p) => p.id === "normal");
 const typeOf = (id) => CONFIG.types.find((t) => t.id === id) ?? CONFIG.types[0];
-const PRI_RANK = { emergency: 0, week: 1, whenever: 2 };
+const PRI_RANK = { urgent: 0, high: 1, normal: 2, low: 3 };
 const isOpen = (r) => r.status !== "done";
 const isTeam = (v = state.viewer) => v === "joe" || v === "eric";
 const isRyan = (v = state.viewer) => v === "ryan";
@@ -108,6 +119,12 @@ function ago(iso) {
   const d = Math.round(h / 24);
   return d === 1 ? "yesterday" : `${d}d ago`;
 }
+// When a request was finished: the stored date, or the last "Marked Done"
+// in its history (older demo rows), or when it was sent as a last resort.
+const doneAt = (r) => r.closedAt
+  ?? [...(r.activity ?? [])].reverse().find((x) => /Marked Done/.test(x.text ?? ""))?.at
+  ?? r.createdAt;
+const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 const ageDays = (r) => (Date.now() - new Date(r.createdAt).getTime()) / 86400000;
 const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const DAY_ONLY = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -188,7 +205,7 @@ function rowHTML(r) {
       <span class="fx-type" title="${esc(typeOf(r.type).label)}">${IC[typeOf(r.type).icon]}</span>
       <span class="fx-row-main">
         <span class="fx-row-top"><span class="fx-id">#${r.id}</span><b>${esc(r.title)}</b>${photo}</span>
-        <span class="fx-row-sub">${esc(campusName(r.campus))} · ${esc(r.location)}${who} · ${esc(ago(r.createdAt))}</span>
+        <span class="fx-row-sub">${esc(campusName(r.campus))} · ${esc(r.location)}${who} · ${esc(isOpen(r) ? ago(r.createdAt) : L.doneOn(DAY.format(new Date(doneAt(r)))))}</span>
       </span>
       <span class="fx-row-side">${approvalTag(r)}${assignee}${statusPill(r)}</span>
     </a>`;
@@ -201,16 +218,47 @@ function sortRequests(list) {
       const p = PRI_RANK[a.priority] - PRI_RANK[b.priority];
       return p || new Date(a.createdAt) - new Date(b.createdAt);   // oldest first
     }
-    return new Date(b.createdAt) - new Date(a.createdAt);
+    return new Date(doneAt(b)) - new Date(doneAt(a));   // newest finished first
   });
+}
+
+// Campus, priority and status pickers. keys names the state.filters entries
+// they drive, so My requests and the Queue can each keep their own choices.
+function selectFilters(keys, statusOpts) {
+  const f = state.filters;
+  const opt = (cur, id, label) => `<option value="${esc(id)}"${cur === id ? " selected" : ""}>${esc(label)}</option>`;
+  const campus = `<select class="fx-select" data-filter="${keys.campus}" aria-label="Campus">
+      ${opt(f[keys.campus], "all", L.filterAllCampuses)}${campuses().map((c) => opt(f[keys.campus], c.id, c.name)).join("")}</select>`;
+  const pri = `<select class="fx-select" data-filter="${keys.priority}" aria-label="Priority">
+      ${opt(f[keys.priority], "all", L.filterAllPriorities)}${CONFIG.priorities.map((p) => opt(f[keys.priority], p.id, p.label)).join("")}</select>`;
+  const status = keys.status ? `<select class="fx-select" data-filter="${keys.status}" aria-label="Status">
+      ${statusOpts.map((s) => opt(f[keys.status], s.id, s.label)).join("")}</select>` : "";
+  return campus + pri + status;
 }
 
 function mineView() {
   const mine = state.requests.filter((r) => r.requester.id === "me");
-  const list = sortRequests(mine);
+  if (!mine.length) {
+    return `${headHTML("mine")}
+      <div class="empty fx-empty">${esc(L.mineEmpty)}<br><a class="btn fx-empty-btn" href="${BASE}/new">${esc(L.newRequest)}</a></div>`;
+  }
+  const f = state.filters;
+  const match = (r) => (f.mineCampus === "all" || r.campus === f.mineCampus)
+    && (f.minePriority === "all" || r.priority === f.minePriority);
+  const open = sortRequests(mine.filter((r) => isOpen(r) && match(r)
+    && (f.mineStatus === "open" || r.status === f.mineStatus)));
+  const done = sortRequests(mine.filter((r) => !isOpen(r) && match(r)));
+  const statusOpts = [{ id: "open", label: L.filterAllOpen },
+    ...CONFIG.statuses.filter((s) => s.id !== "done").map((s) => ({ id: s.id, label: s.label }))];
+  const filtersOn = f.mineCampus !== "all" || f.minePriority !== "all" || f.mineStatus !== "open";
   return `${headHTML("mine")}
-    ${list.length ? `<div class="fx-list">${list.map(rowHTML).join("")}</div>`
-      : `<div class="empty fx-empty">${esc(L.mineEmpty)}<br><a class="btn fx-empty-btn" href="${BASE}/new">${esc(L.newRequest)}</a></div>`}`;
+    <div class="fx-filters fx-filter-row">${selectFilters({ campus: "mineCampus", priority: "minePriority", status: "mineStatus" }, statusOpts)}</div>
+    ${open.length ? `<div class="fx-list">${open.map(rowHTML).join("")}</div>`
+      : `<p class="empty fx-none">${esc(filtersOn ? L.queueEmpty : L.mineNoneOpen)}</p>`}
+    ${done.length ? `<details class="fx-done">
+        <summary><span>${esc(L.completed)}</span><span class="fx-count">${done.length}</span></summary>
+        <div class="fx-list">${done.map(rowHTML).join("")}</div>
+      </details>` : ""}`;
 }
 
 function filtered() {
@@ -221,20 +269,27 @@ function filtered() {
     if (f.who === "none" && r.assignee) return false;
     if (f.who !== "all" && f.who !== "none" && r.assignee !== f.who) return false;
     if (f.campus !== "all" && r.campus !== f.campus) return false;
+    if (f.priority !== "all" && r.priority !== f.priority) return false;
     return true;
   }));
 }
 
-function chips(group, options, current) {
-  return `<div class="fx-chips" role="group">${options.map((o) =>
-    `<button type="button" class="chip${o.id === current ? " is-on" : ""}" data-filter="${group}" data-val="${esc(o.id)}" aria-pressed="${o.id === current}">${esc(o.label)}</button>`).join("")}</div>`;
+function tabHTML(id, label, n, current) {
+  const on = id === current;
+  return `<button type="button" class="fx-tab${on ? " is-on" : ""}${id === "done" ? " is-done" : ""}" data-filter="status" data-val="${esc(id)}" aria-pressed="${on}">${esc(label)}<span class="fx-tab-n">${n}</span></button>`;
 }
 
 function queueView() {
   const all = state.requests;
   const open = all.filter(isOpen);
-  const emergency = open.filter((r) => r.priority === "emergency").length;
-  const old = open.filter((r) => ageDays(r) > 7).length;
+  // The tiles follow the Assigned to choice (Ryan, Nov 30); the campus
+  // panel below stays team-wide.
+  const who = state.filters.who;
+  const mineOpen = open.filter((r) => who === "all" || (who === "none" ? !r.assignee : r.assignee === who));
+  const emergency = mineOpen.filter((r) => r.priority === "urgent").length;
+  const old = mineOpen.filter((r) => ageDays(r) > 7).length;
+  const whose = who === "all" ? L.tileWhoAll : who === "none" ? L.tileWhoNone
+    : who === state.viewer ? L.tileWhoMe : L.tileWhoName(nameOf(who));
   const waiting = pendingApprovals().length;
   const tile = (k, v, n, warn) => `<div class="tile${warn && v ? " tile-warn" : ""}"><div class="tile-k">${esc(k)}</div><div class="tile-v">${v}</div><div class="tile-n">${esc(n)}</div></div>`;
 
@@ -246,27 +301,34 @@ function queueView() {
       <span class="fx-bar-n">${n}</span></button>`).join("");
 
   const f = state.filters;
-  const statusOpts = [{ id: "open", label: L.filterOpen }, ...CONFIG.statuses.map((s) => ({ id: s.id, label: s.label })), { id: "all", label: L.filterAll }];
-  const whoOpts = [{ id: "all", label: L.filterAll }, { id: "none", label: L.filterUnassigned },
-    ...CONFIG.team.map((t) => ({ id: t.id, label: t.id === state.viewer ? L.filterMine : t.name }))];
-  const campusOpts = `<option value="all">All campuses</option>${campuses().map((c) =>
-    `<option value="${esc(c.id)}"${f.campus === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}`;
+  // Nov 30 (Ryan): status as tabs with counts, Done off to the right; who
+  // it's assigned to is one dropdown whose options carry their open counts.
+  const nStatus = (id) => id === "open" ? open.length : all.filter((r) => r.status === id).length;
+  const tabs = [{ id: "open", label: L.filterAllOpen }, ...CONFIG.statuses.filter((s) => s.id !== "done")]
+    .map((s) => tabHTML(s.id, s.label, nStatus(s.id), f.status)).join("")
+    + `<span class="fx-stabs-gap"></span>${tabHTML("done", statusOf("done").label, nStatus("done"), f.status)}`;
+  const nWho = (id) => open.filter((r) => id === "all" || (id === "none" ? !r.assignee : r.assignee === id)).length;
+  const team = [...CONFIG.team].sort((a, b) => Number(b.id === state.viewer) - Number(a.id === state.viewer));
+  const whoOpts = [{ id: "all", label: L.filterAnyone },
+    ...team.map((t) => ({ id: t.id, label: t.id === state.viewer ? L.filterMe : t.name })),
+    { id: "none", label: L.filterUnassigned }]
+    .map((o) => `<option value="${esc(o.id)}"${f.who === o.id ? " selected" : ""}>${esc(`${o.label} (${nWho(o.id)})`)}</option>`).join("");
 
   const list = filtered();
   return `${headHTML("queue")}
     <div class="tiles fx-tiles">
-      ${tile(L.tileOpen, open.length, L.tileOpenN)}
-      ${tile(L.tileEmergency, emergency, L.tileEmergencyN, true)}
-      ${tile(L.tileOld, old, L.tileOldN, true)}
+      ${tile(`${whose} ${L.tileOpen.toLowerCase()}`, mineOpen.length, L.tileOpenN)}
+      ${tile(`${whose} ${L.tileEmergency.toLowerCase()}`, emergency, L.tileEmergencyN, true)}
+      ${tile(`${whose} ${L.tileOld.toLowerCase()}`, old, L.tileOldN, true)}
       ${approvalsOn() ? tile(L.tileApproval, waiting, L.tileApprovalN) : ""}
     </div>
     <div class="fx-queue">
       <div class="fx-queue-main">
         <div class="fx-filters">
-          ${chips("status", statusOpts, f.status)}
-          ${chips("who", whoOpts, f.who)}
+          <nav class="fx-stabs" aria-label="${esc(L.status)}">${tabs}</nav>
           <div class="fx-filter-row">
-            <select class="fx-select" data-filter="campus" aria-label="Campus">${campusOpts}</select>
+            <select class="fx-select" data-filter="who" aria-label="${esc(L.filterAssigned)}">${whoOpts}</select>
+            ${selectFilters({ campus: "campus", priority: "priority" })}
             <input type="search" class="fx-q" id="fx-q" placeholder="${esc(L.searchPlaceholder)}" value="${esc(f.q)}" aria-label="${esc(L.searchPlaceholder)}">
           </div>
         </div>
@@ -328,7 +390,7 @@ function newView() {
   const home = homeCampus();
   const camp = campuses().map((c) => `<label class="fx-chip-radio"><input type="radio" name="campus" value="${esc(c.id)}"${c.id === home ? " checked" : ""} required><span>${esc(c.name)}</span></label>`).join("");
   const pri = CONFIG.priorities.map((p) => `<label class="fx-pri-opt fx-pri-${p.id}">
-      <input type="radio" name="priority" value="${esc(p.id)}"${p.id === "week" ? " checked" : ""}>
+      <input type="radio" name="priority" value="${esc(p.id)}"${p.id === "normal" ? " checked" : ""}>
       <span><b><i class="fx-dot fx-pri-${p.id}"></i>${esc(p.label)}</b><span>${esc(p.blurb)}</span></span>
     </label>`).join("");
   return `<a class="fx-back" href="${BASE}">${IC.back}${esc(L.back)}</a>
@@ -344,7 +406,6 @@ function newView() {
         <span class="fx-err" data-err="title" hidden>Add a short summary.</span></label>
 
       <fieldset class="fx-field"><legend>${esc(L.formCampus)}</legend><div class="fx-chips">${camp}</div>
-        ${home ? `<p class="fx-hint">${esc(L.formCampusHint)}</p>` : ""}
         <p class="fx-err" data-err="campus" hidden>Pick a campus.</p></fieldset>
 
       <label class="fx-field"><span class="fx-label">${esc(L.formLocation)}</span>
@@ -359,6 +420,7 @@ function newView() {
         <span class="fx-hint">${esc(L.formDetailsHint)}</span></label>
 
       <fieldset class="fx-field"><legend>${esc(L.formPriority)}</legend><div class="fx-pris">${pri}</div>
+        <p class="fx-hint">${esc(L.formPriorityNote)}</p>
         <p class="fx-warn fx-warn-emergency" id="fx-emergency" hidden>${IC.alert}<span>${esc(L.emergencyWarn)}</span></p></fieldset>
 
       <div class="fx-field"><span class="fx-label">${esc(L.formPhotos)}</span>
@@ -378,7 +440,7 @@ function drawDraftPhotos() {
   const box = document.getElementById("fx-photos");
   if (!box) return;
   box.innerHTML = state.draftPhotos.map((p, i) => `<figure class="fx-thumb">
-      <img src="${p.url}" alt="${esc(p.name)}"><button type="button" data-act="unphoto" data-i="${i}" aria-label="Remove photo">${IC.x}</button></figure>`).join("");
+      <img src="${photoSrc(p.url)}" alt="${esc(p.name)}"><button type="button" data-act="unphoto" data-i="${i}" aria-label="Remove photo">${IC.x}</button></figure>`).join("");
   document.getElementById("fx-addphoto").hidden = state.draftPhotos.length >= 4;
 }
 
@@ -413,7 +475,7 @@ function submitForm(form) {
   const id = Math.max(1000, ...state.requests.map((r) => r.id)) + 1;
   const now = new Date().toISOString();
   const type = v("type");
-  const priority = v("priority") || "week";
+  const priority = v("priority") || "normal";
   const req = {
     id, type, campus: v("campus"), location: v("location"), title: v("title"), details: v("details"),
     priority, status: "new", assignee: null,
@@ -422,7 +484,7 @@ function submitForm(form) {
     approval: null,
     activity: [
       { at: now, by: "me", text: "Submitted" },
-      { at: now, by: "system", kind: "teams", to: "joe", text: priority === "emergency" ? "New emergency request" : "New request" },
+      { at: now, by: "system", kind: "teams", to: "joe", text: priority === "urgent" ? "New urgent request" : "New request" },
     ],
   };
   if (type === "keys") req.keys = // keys type is off in v1 (CONFIG.types)
@@ -536,7 +598,7 @@ function detailView(id) {
     if (r.keys.needBy) facts.push([L.detailNeedBy, DAY_ONLY.format(new Date(r.keys.needBy))]);
   }
   const photos = r.photos?.length ? `<div class="fx-gallery">${r.photos.map((p, i) =>
-    `<button type="button" class="fx-gal" data-act="zoom" data-i="${i}" aria-label="View photo ${i + 1}"><img src="${p.url}" alt="${esc(p.name)}"></button>`).join("")}</div>` : "";
+    `<button type="button" class="fx-gal" data-act="zoom" data-i="${i}" aria-label="View photo ${i + 1}"><img src="${photoSrc(p.url)}" alt="${esc(p.name)}"></button>`).join("")}</div>` : "";
   const manage = managePanel(r);
   return `<a class="fx-back" href="${back}">${IC.back}${esc(L.back)}</a>
     <div class="fx-detail${manage ? "" : " is-solo"}" data-id="${r.id}">
@@ -576,6 +638,7 @@ const current = () => {
 function setStatus(r, val) {
   if (r.status === val) return;
   r.status = val;
+  r.closedAt = val === "done" ? new Date().toISOString() : null;
   log(r, `Marked ${statusOf(val).label}`);
   notify(r, r.requester.id, val === "done" ? "Your request is done" : `Your request is now ${statusOf(val).label}`);
 }
@@ -624,7 +687,8 @@ function wire() {
     switch (t.dataset.act) {
       case "reset":
         state.requests = demoRequests();
-        state.filters = { status: "open", who: state.viewer === "eric" ? "eric" : "all", campus: "all", q: "" };
+        state.filters = { status: "open", who: state.viewer === "eric" ? "eric" : "all", campus: "all", priority: "all", q: "",
+                          mineStatus: "open", mineCampus: "all", minePriority: "all" };
         save(); ctx.toast("Demo data reset."); go(BASE);
         break;
       case "status":
@@ -650,7 +714,7 @@ function wire() {
         if (!p) break;
         const box = document.createElement("div");
         box.className = "fx-zoom";
-        box.innerHTML = `<img src="${p.url}" alt="${esc(p.name)}"><button type="button" aria-label="Close">${IC.x}</button>`;
+        box.innerHTML = `<img src="${photoSrc(p.url)}" alt="${esc(p.name)}"><button type="button" aria-label="Close">${IC.x}</button>`;
         box.addEventListener("click", () => box.remove());
         document.body.appendChild(box);
         break;
@@ -667,7 +731,7 @@ function wire() {
       return;
     }
     if (t.matches('input[name="priority"]')) {
-      document.getElementById("fx-emergency").hidden = t.value !== "emergency";
+      document.getElementById("fx-emergency").hidden = t.value !== "urgent";
       return;
     }
     if (t.matches('input[name="campus"]')) { mountEl.querySelector('[data-err="campus"]').hidden = true; return; }
@@ -728,6 +792,9 @@ function render() {
 export function mountFacilities(el, context = {}) {
   mountEl = el;
   ctx = { ...ctx, ...context };
+  if ("homeCampusCode" in context) {
+    ctxHomeCampus = campuses().find((c) => c.code === context.homeCampusCode)?.id ?? null;
+  }
   if (ctx.followHub) {
     // Joe, Eric and Ryan get their facilities role; everyone else is staff.
     const first = String(ctx.userName ?? "").toLowerCase();
