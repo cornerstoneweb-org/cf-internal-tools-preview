@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facilities on a phone: three options</title>
+<link rel="preconnect" href="https://use.typekit.net" crossorigin>
+<link rel="stylesheet" href="https://use.typekit.net/edp7kyx.css">
+<style>
+  :root { --teal:#0693B2; --teal-d:#04758F; --teal-wash:#E7F4F8; --orange:#FE8730; --orange-d:#B65B0D; --orange-wash:#FFF1E4;
+          --ink:#1D1D1F; --slate:#515760; --faint:#6E6E73; --line:#D2DEE5; --ground:#E9F0F4; --font:"gotham","Helvetica Neue",Arial,sans-serif; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:var(--font); color:var(--ink); background:#DDE5EA; padding:28px 20px 60px; }
+  .intro { max-width:1240px; margin:0 auto 24px; }
+  .intro h1 { font-size:1.5rem; letter-spacing:-.02em; }
+  .intro p { color:var(--slate); margin-top:6px; max-width:80ch; line-height:1.5; }
+  .row { max-width:1240px; margin:0 auto; display:flex; gap:28px; flex-wrap:wrap; justify-content:center; }
+  .opt { width:390px; }
+  .opt h2 { font-size:1.05rem; display:flex; gap:10px; align-items:center; }
+  .opt h2 b { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--ink); color:#fff; font-size:.85rem; }
+  .opt > p { color:var(--slate); font-size:.88rem; margin:6px 0 10px; line-height:1.4; min-height:3.6em; }
+  .phone { width:390px; height:760px; background:var(--ground); border-radius:36px; border:10px solid #111; overflow:hidden; display:flex; flex-direction:column; }
+  .top { background:#F6F8FA; border-bottom:1px solid #E1E7EB; padding:12px 16px; display:flex; align-items:center; gap:12px; font-weight:700; letter-spacing:.06em; font-size:.85rem; }
+  .top .logo { width:26px; height:26px; border-radius:50%; background:#111; }
+  .top .sp { flex:1; }
+  .top .av { width:30px; height:30px; border-radius:50%; background:var(--teal-d); }
+  .body { padding:14px 16px; overflow:hidden; flex:1; display:grid; align-content:start; gap:12px; }
+  .hrow { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .hrow h3 { font-size:1.6rem; letter-spacing:-.03em; }
+  .btn { background:var(--teal-d); color:#fff; border-radius:999px; padding:9px 14px; font-size:.85rem; font-weight:700; white-space:nowrap; }
+  .tabs { display:flex; gap:20px; border-bottom:1px solid var(--line); font-weight:700; font-size:.95rem; }
+  .tabs span { padding:8px 0; color:var(--slate); }
+  .tabs .on { color:var(--ink); border-bottom:3px solid var(--orange); }
+  .stats { display:flex; gap:6px; flex-wrap:wrap; }
+  .stat { background:#fff; border-radius:999px; padding:6px 11px; font-size:.8rem; color:var(--slate); }
+  .stat b { color:var(--ink); margin-right:3px; }
+  .stat.warn b { color:var(--orange-d); }
+  .chips { display:flex; gap:6px; overflow:hidden; white-space:nowrap; }
+  .chip { border-radius:999px; padding:6px 11px; font-size:.8rem; font-weight:600; background:#fff; color:var(--slate); border:1px solid var(--line); }
+  .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .chip i { font-style:normal; opacity:.7; margin-left:4px; }
+  .fade { position:relative; }
+  .fade::after { content:""; position:absolute; right:0; top:0; bottom:0; width:40px; background:linear-gradient(90deg, rgba(233,240,244,0), var(--ground)); }
+  .bar { display:flex; gap:8px; }
+  .search { flex:1; background:#fff; border:1px solid var(--line); border-radius:12px; padding:9px 12px; font-size:.88rem; color:var(--faint); }
+  .fbtn { background:#fff; border:1px solid var(--line); border-radius:12px; padding:9px 12px; font-size:.85rem; font-weight:600; display:flex; gap:6px; align-items:center; }
+  .fbtn .dot { width:7px; height:7px; border-radius:50%; background:var(--orange); }
+  .sel { background:#fff; border:1px solid var(--line); border-radius:12px; padding:9px 12px; font-size:.85rem; flex:1; display:flex; justify-content:space-between; }
+  .card { background:#fff; border-radius:14px; padding:11px 13px; display:flex; gap:10px; align-items:center; }
+  .card .d { width:9px; height:9px; border-radius:50%; background:var(--teal); flex:none; }
+  .card .d.u { background:#D9480F; }
+  .card .m { flex:1; min-width:0; }
+  .card b { display:block; font-size:.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card small { color:var(--faint); font-size:.76rem; }
+  .pill { font-size:.7rem; font-weight:600; padding:3px 8px; border-radius:999px; background:var(--orange-wash); color:var(--orange-d); white-space:nowrap; }
+  .pill.n { background:var(--teal-wash); color:var(--teal-d); }
+  .count { font-size:.8rem; color:var(--faint); }
+  .sheet { background:#fff; border-radius:16px; padding:12px; display:grid; gap:8px; border:1px dashed var(--line); }
+  .sheet small { color:var(--faint); font-size:.75rem; }
+  .seg { display:flex; background:#DCE5EA; border-radius:12px; padding:3px; }
+  .seg span { flex:1; text-align:center; padding:7px 0; border-radius:9px; font-size:.85rem; font-weight:600; color:var(--slate); }
+  .seg .on { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.08); }
+  .tiles3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .t { background:#fff; border-radius:12px; padding:8px 10px; }
+  .t b { display:block; font-size:1.2rem; }
+  .t small { color:var(--faint); font-size:.7rem; line-height:1.2; display:block; }
+  .t.warn b { color:var(--orange-d); }
+</style>
+</head>
+<body>
+  <div class="intro">
+    <h1>Facilities on a phone: three options</h1>
+    <p>Mockups only, made-up requests, seen as the facilities team. The computer layout stays as it is; only phone-sized screens change. Each one fits the stats, filters and the first requests on the first screen. Today's phone view needs about three screens before the first request.</p>
+  </div>
+  <div class="row">
+
+    <!-- A -->
+    <div class="opt">
+      <h2><b>A</b>Compact strip</h2>
+      <p>Title and New request share one line. The three numbers become small chips. Status is one row you swipe sideways. Assigned, campus and priority move behind a Filters button.</p>
+      <div class="phone">
+        <div class="top"><span class="logo"></span>STAFF HUB<span class="sp"></span><span class="av"></span></div>
+        <div class="body">
+          <div class="hrow"><h3>Facilities</h3><span class="btn">+ New request</span></div>
+          <div class="tabs"><span class="on">Queue</span><span>My requests</span></div>
+          <div class="stats"><span class="stat"><b>7</b>open</span><span class="stat warn"><b>2</b>urgent</span><span class="stat warn"><b>3</b>over 7 days</span></div>
+          <div class="chips fade"><span class="chip on">All open<i>7</i></span><span class="chip">New<i>3</i></span><span class="chip">In progress<i>4</i></span><span class="chip">Waiting<i>0</i></span><span class="chip">Done</span></div>
+          <div class="bar"><span class="search">Search requests</span><span class="fbtn">Filters <span class="dot"></span></span></div>
+          <span class="count">7 requests</span>
+          <div class="card"><span class="d u"></span><div class="m"><b>Office door won't lock</b><small>Brentwood · Front office · Eric</small></div><span class="pill">In progress</span></div>
+          <div class="card"><span class="d u"></span><div class="m"><b>Ceiling tile stained</b><small>Livermore · Kids wing · Unassigned</small></div><span class="pill n">New</span></div>
+          <div class="card"><span class="d"></span><div class="m"><b>Café sink leak</b><small>Livermore · Café · Joe</small></div><span class="pill">In progress</span></div>
+          <div class="card"><span class="d"></span><div class="m"><b>Sprinkler head broken</b><small>Walnut Creek · Courtyard · Vendor</small></div><span class="pill n">New</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- B -->
+    <div class="opt">
+      <h2><b>B</b>Two dropdowns</h2>
+      <p>The same compact top. Status and Assigned to become two side-by-side dropdowns, and campus and priority sit under "More". The numbers stay as three small tiles in one row.</p>
+      <div class="phone">
+        <div class="top"><span class="logo"></span>STAFF HUB<span class="sp"></span><span class="av"></span></div>
+        <div class="body">
+          <div class="hrow"><h3>Facilities</h3><span class="btn">+ New request</span></div>
+          <div class="seg"><span class="on">Queue</span><span>My requests</span></div>
+          <div class="tiles3"><div class="t"><b>7</b><small>open</small></div><div class="t warn"><b>2</b><small>urgent</small></div><div class="t warn"><b>3</b><small>over 7 days</small></div></div>
+          <div class="bar"><span class="sel">All open (7) <span>⌄</span></span><span class="sel">Anyone <span>⌄</span></span></div>
+          <div class="bar"><span class="search">Search requests</span><span class="fbtn">More</span></div>
+          <div class="card"><span class="d u"></span><div class="m"><b>Office door won't lock</b><small>Brentwood · Front office · Eric</small></div><span class="pill">In progress</span></div>
+          <div class="card"><span class="d u"></span><div class="m"><b>Ceiling tile stained</b><small>Livermore · Kids wing · Unassigned</small></div><span class="pill n">New</span></div>
+          <div class="card"><span class="d"></span><div class="m"><b>Café sink leak</b><small>Livermore · Café · Joe</small></div><span class="pill">In progress</span></div>
+          <div class="card"><span class="d"></span><div class="m"><b>Sprinkler head broken</b><small>Walnut Creek · Courtyard · Vendor</small></div><span class="pill n">New</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- C -->
+    <div class="opt">
+      <h2><b>C</b>List first</h2>
+      <p>The simplest. No number tiles on a phone, just a short line. Search and one Filters button hold everything else, opening the panel shown dashed. The requests start right away.</p>
+      <div class="phone">
+        <div class="top"><span class="logo"></span>STAFF HUB<span class="sp"></span><span class="av"></span></div>
+        <div class="body">
+          <div class="hrow"><h3>Facilities</h3><span class="btn">+ New</span></div>
+          <div class="seg"><span class="on">Queue</span><span>My requests</span></div>
+          <div class="bar"><span class="search">Search requests</span><span class="fbtn">Filters <span class="dot"></span></span></div>
+          <span class="count">7 open · 2 urgent · 3 over 7 days</span>
+          <div class="card"><span class="d u"></span><div class="m"><b>Office door won't lock</b><small>Brentwood · Front office · Eric</small></div><span class="pill">In progress</span></div>
+          <div class="card"><span class="d u"></span><div class="m"><b>Ceiling tile stained</b><small>Livermore · Kids wing · Unassigned</small></div><span class="pill n">New</span></div>
+          <div class="card"><span class="d"></span><div class="m"><b>Café sink leak</b><small>Livermore · Café · Joe</small></div><span class="pill">In progress</span></div>
+          <div class="card"><span class="d"></span><div class="m"><b>Sprinkler head broken</b><small>Walnut Creek · Courtyard · Vendor</small></div><span class="pill n">New</span></div>
+          <div class="sheet"><small>Filters panel (opens from the button)</small>
+            <div class="bar"><span class="sel">Status: All open <span>⌄</span></span></div>
+            <div class="bar"><span class="sel">Assigned: Anyone <span>⌄</span></span></div>
+            <div class="bar"><span class="sel">Campus <span>⌄</span></span><span class="sel">Priority <span>⌄</span></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
