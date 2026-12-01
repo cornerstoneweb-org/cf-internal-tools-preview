@@ -73,6 +73,7 @@ const state = {
   filters: { status: "open", who: "all", campus: "all", priority: "all", q: "",
              mineStatus: "open", mineCampus: "all", minePriority: "all" },
   draftPhotos: [],
+  filtersOpen: false,   // phone only: the Filters panel is open
   justSent: null,   // id of a request sent a moment ago: its page opens with the confirmation
   ready: DEMO,      // real mode: false until the first load from Supabase finishes
   failed: false,    // real mode: the load failed
@@ -232,7 +233,7 @@ function tabsHTML(page) {
 function headHTML(page) {
   return `<div class="page-head has-accent fx-head" style="--sec:var(--sec-requests)">
       <div><h1 class="page-title">${esc(L.title)}</h1><p class="page-sub">${esc(L.sub)}</p></div>
-      <a class="btn fx-new" href="${BASE}/new">${IC.plus}${esc(L.newRequest)}</a>
+      <a class="btn fx-new" href="${BASE}/new">${IC.plus}<span class="fx-new-long">${esc(L.newRequest)}</span><span class="fx-new-short">${esc(L.newShort)}</span></a>
     </div>
     ${tabsHTML(page)}`;
 }
@@ -297,7 +298,10 @@ function mineView() {
     ...CONFIG.statuses.filter((s) => s.id !== "done").map((s) => ({ id: s.id, label: s.label }))];
   const filtersOn = f.mineCampus !== "all" || f.minePriority !== "all" || f.mineStatus !== "open";
   return `${headHTML("mine")}
-    <div class="fx-filters fx-filter-row">${selectFilters({ campus: "mineCampus", priority: "minePriority", status: "mineStatus" }, statusOpts)}</div>
+    <div class="fx-filters fx-mine-filters">
+      <div class="fx-qbar fx-qbar-mine">${filterToggle(filtersOn)}</div>
+      <div class="fx-fpanel${state.filtersOpen ? " is-open" : ""}" id="fx-fpanel"><div class="fx-filter-row">${selectFilters({ campus: "mineCampus", priority: "minePriority", status: "mineStatus" }, statusOpts)}</div></div>
+    </div>
     ${open.length ? `<div class="fx-list">${open.map(rowHTML).join("")}</div>`
       : `<p class="empty fx-none">${esc(filtersOn ? L.queueEmpty : L.mineNoneOpen)}</p>`}
     ${done.length ? `<details class="fx-done">
@@ -323,6 +327,12 @@ function filtered() {
     if (f.priority !== "all" && r.priority !== f.priority) return false;
     return true;
   }));
+}
+
+// Phone only (Ryan, Dec 1, option C): one Filters button opens the status
+// tabs and dropdowns; a dot shows when something other than the default is set.
+function filterToggle(active) {
+  return `<button type="button" class="fx-ftoggle" data-act="filters" aria-expanded="${state.filtersOpen}" aria-controls="fx-fpanel">${esc(L.filtersBtn)}${active ? '<span class="fx-fdot" aria-label="Filters on"></span>' : ""}</button>`;
 }
 
 function tabHTML(id, label, n, current) {
@@ -376,14 +386,20 @@ function queueView() {
       ${tile(`${whose} ${L.tileOld.toLowerCase()}`, old, L.tileOldN, true)}
       ${approvalsOn() ? tile(L.tileApproval, waiting, L.tileApprovalN) : ""}
     </div>
+    <p class="fx-phone-sum">${esc(L.phoneSummary(mineOpen.length, emergency, old))}</p>
     <div class="fx-queue">
       <div class="fx-queue-main">
         <div class="fx-filters">
-          <nav class="fx-stabs" aria-label="${esc(L.status)}">${tabs}</nav>
-          <div class="fx-filter-row">
-            <select class="fx-select" data-filter="who" aria-label="${esc(L.filterAssigned)}">${whoOpts}</select>
-            ${selectFilters({ campus: "campus", priority: "priority" })}
+          <div class="fx-qbar">
             <input type="search" class="fx-q" id="fx-q" placeholder="${esc(L.searchPlaceholder)}" value="${esc(f.q)}" aria-label="${esc(L.searchPlaceholder)}">
+            ${filterToggle(f.status !== "open" || (f.who !== "all" && f.who !== state.viewer) || f.campus !== "all" || f.priority !== "all")}
+          </div>
+          <div class="fx-fpanel${state.filtersOpen ? " is-open" : ""}" id="fx-fpanel">
+            <nav class="fx-stabs" aria-label="${esc(L.status)}">${tabs}</nav>
+            <div class="fx-filter-row">
+              <select class="fx-select" data-filter="who" aria-label="${esc(L.filterAssigned)}">${whoOpts}</select>
+              ${selectFilters({ campus: "campus", priority: "priority" })}
+            </div>
           </div>
         </div>
         <p class="fx-count-line" id="fx-count"></p>
@@ -935,6 +951,12 @@ function wire() {
         r.archivedBy = on ? (nameOf(actor(), r)) : "";
         log(r, on ? "Archived" : "Restored from archive");
         save(); ctx.toast(on ? L.archivedToast : L.restoredToast); render();
+        break;
+      }
+      case "filters": {
+        state.filtersOpen = !state.filtersOpen;
+        document.getElementById("fx-fpanel")?.classList.toggle("is-open", state.filtersOpen);
+        t.setAttribute("aria-expanded", String(state.filtersOpen));
         break;
       }
       case "sent-close": {
