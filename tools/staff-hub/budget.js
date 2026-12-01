@@ -584,8 +584,7 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
   const buckets = `<div class="bg-buckets">
       ${bucket(L.buckets.area, pAll)}
       ${bucket(L.buckets.central, pRest)}
-      ${bucket(L.buckets.payroll, null)}
-      ${bucket(L.buckets.occupancy, null)}
+      ${L.bucketsPending ? bucket(L.buckets.payroll, null) + bucket(L.buckets.occupancy, null) : ""}
     </div>`;
   const top = many && counted.length ? `<section class="dcard bg-summary"><div class="dcard-h"><h2>${esc(L.allCornerstone)}</h2></div>
       <div class="bg-bigs">
