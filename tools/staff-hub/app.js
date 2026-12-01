@@ -1368,7 +1368,9 @@ function route() {
     $("search").placeholder = CONFIG.labels.searchPlaceholder;
     // Home campus pre-fills the request form. Follows "view as", like the name.
     const me = viewingAs ?? STAFF.find((p) => p.email.toLowerCase() === signedInEmail.toLowerCase());
-    mountFacilities($("view"), { userName: firstName, toast, followHub: true, homeCampusCode: me?.campus_code ?? null });
+    // viewAsEmail: the Facilities page shows that person's view and saves nothing.
+    mountFacilities($("view"), { userName: firstName, toast, followHub: true, homeCampusCode: me?.campus_code ?? null,
+                                 viewAsEmail: viewingAs?.email ?? null });
     return;
   }
 
