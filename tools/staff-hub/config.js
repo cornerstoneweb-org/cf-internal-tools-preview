@@ -162,11 +162,9 @@ export const CONFIG = {
       // "How current" note at the top of every budget page. Edit the title and
       // lines each month, or set howCurrent: null to turn it off.
       howCurrent: {
-        title: "November isn't final yet",
+        title: "Numbers are through October 31",
         lines: [
-          "Books are closed and reconciled through October 31.",
-          "November is still being entered. Online giving is current, cash and check giving is posted through November 8, and card (Ramp) expenses through November 10.",
-          "November numbers will go up as we finish closing the month.",
+          "October's books are closed and reconciled. November will show up here once its close is finished.",
         ],
       },
       loading: "Loading your budget…",
