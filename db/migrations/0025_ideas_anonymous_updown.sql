@@ -4,6 +4,7 @@
 --    after it's hidden; staff can't turn an id into a name).
 -- 2. Up or down votes: one vote per person per idea, +1 or -1, which they can
 --    change or take back as often as they like. Totals are the sum.
+-- Applied 2026-11-30 via the MCP connector with Ryan's OK.
 
 create or replace function private.ideas_before_write()
 returns trigger language plpgsql set search_path = ''
