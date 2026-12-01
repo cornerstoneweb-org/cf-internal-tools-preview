@@ -159,6 +159,14 @@ export const CONFIG = {
     // The Budget page (budget.js). Numbers come from Finance; this is only copy.
     budget: {
       title: "Budget",
+      // "How current" note at the top of every budget page. Edit the title and
+      // lines each month, or set howCurrent: null to turn it off.
+      howCurrent: {
+        title: "Numbers are through October 31",
+        lines: [
+          "October's books are closed and reconciled. November will show up here once its close is finished.",
+        ],
+      },
       loading: "Loading your budget…",
       noneTitle: "You don't have a budget assigned",
       noneBody: "If you think this is a mistake, talk to your supervisor or Ryan.",
@@ -183,11 +191,15 @@ export const CONFIG = {
       campusReceived: (m) => `Received through ${m}`,
       campusNoFull: "Received",
       campusPlanned: "Planned",
+      campusMonth: "Month",
+      campusReceivedShort: "Received",
+      campusLater: (m) => `${m} onward shows here as each month closes.`,
+      campusNoneClosed: "Months show here as each one closes.",
       campusYear: "Year's plan",
       campusDiff: "Difference",
       campusBarLabel: (g, p, y) => `${g} received, ${p} planned so far, ${y} planned for the year`,
       campusPartial: (m, a) => `${m} so far: ${a}`,
-      campusNote: "Monthly totals, compared through the last full month. Tap a line to see each campus. This isn't part of the ministry numbers below.",
+      campusNote: "Monthly totals, compared through the last full month. Tap a line to see each month. This isn't part of the ministry numbers below.",
       spendingHeading: "Spending",
       incomeHeading: "Income",
       period: "Show",
@@ -231,6 +243,9 @@ export const CONFIG = {
       bigSpendNote: (m, y) => `Spent through ${m}. ${y} budgeted for the year.`,
       // What "Spent so far" covers (Ryan, Nov 30: Chris asked in a meeting).
       spendIncludes: "Includes ministry spending only: programs and events, missions and benevolence, equipment, building upkeep, and admin costs. Payroll, rent, utilities and insurance aren't included.",
+      // The four "Spent so far" buckets on Ryan and Chris's view (Dec 1).
+      buckets: { area: "Area operating", central: "Central operating", payroll: "Payroll", occupancy: "Occupancy" },
+      bucketNotLoaded: "Not in Finance's budget export yet.",
       giving: "Giving",
       campBudgets: (n) => `${n} ${n === 1 ? "budget" : "budgets"} · tap to see them`,
       rollSpend: (s, p, b) => `${s} spent · ${p} planned so far · ${b} for the year`,

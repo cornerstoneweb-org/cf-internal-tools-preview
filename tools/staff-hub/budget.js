@@ -273,7 +273,21 @@ function progressFor(ids, d, to = monthsIn(d.load) - 1) {
 const head = (sub) => `<div class="page-head has-accent" style="--sec:var(--sec-guides)">
     <div><h1 class="page-title">${esc(L.title)}</h1>${sub ? `<p class="page-sub">${esc(sub)}</p>` : ""}</div>
   </div>`;
+// Finance's "how current" note (config.js, howCurrent). Off when null.
+const howCurrent = () => {
+  const n = L.howCurrent;
+  if (!n) return "";
+  return `<aside class="bg-current" role="note"><b>${esc(n.title)}</b>
+    <ul>${(n.lines || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></aside>`;
+};
 const stat = (k, v, note, cls = "") => `<div class="bg-stat ${cls}"><span>${esc(k)}</span><b>${esc(v)}</b>${note ? `<small>${esc(note)}</small>` : ""}</div>`;
+
+// The plan tick on a big bar, with a small date label above it (Ryan, Dec 1).
+const tick = (left, text) => {
+  const pct = parseFloat(left);
+  const edge = pct < 8 ? " is-start" : pct > 92 ? " is-end" : "";
+  return `<u style="left:${left}">${text ? `<em class="bg-tick${edge}">${esc(text)}</em>` : ""}</u>`;
+};
 
 // One bar: its full length is the year's spending budget. If spending passes
 // that, the scale grows so the fill never runs off the end.
@@ -282,7 +296,7 @@ function progressBar({ budget, spent, planned, label }) {
   const at = (n) => `${Math.max(0, Math.min(100, (n / scale) * 100)).toFixed(1)}%`;
   return `<div class="bg-bar" role="img" aria-label="${esc(L.barLabel(money(spent), money(planned), money(budget)))}">
       <i class="${spent > budget ? "is-over" : ""}" style="width:${at(spent)}"></i>
-      <u style="left:${at(planned)}"></u>
+      ${tick(at(planned), label)}
       ${spent > budget ? `<s style="left:${at(budget)}"></s>` : ""}
     </div>
     <ul class="bg-bar-key">
@@ -306,6 +320,7 @@ function givingFor(rows, d) {
     plan: sum(rows, (r) => r.monthly.slice(0, full).reduce((t, v) => t + Number(v), 0)),
     annual: sum(rows, (r) => r.annual),
     label: full ? MON.format(months[full - 1].date) : "",
+    tick: full ? SHORT.format(new Date(months[full - 1].date.getFullYear(), months[full - 1].date.getMonth() + 1, 0)) : "",
   };
 }
 
@@ -355,6 +370,20 @@ function campusIncome(rows, d) {
       <span class="bg-num" data-k="${esc(L.campusYear)}">${esc(money(f.annual))}</span>`;
   const soFar = (f) => f.partial === null ? "" : `<small>${esc(L.campusPartial(months[full].label, money(f.partial)))}</small>`;
 
+  // One campus (Ryan, Dec 1): tapping a line shows its closed months, one row
+  // each, instead of repeating the campus name.
+  const mShort = new Intl.DateTimeFormat("en-US", { month: "short" });
+  const mLong = new Intl.DateTimeFormat("en-US", { month: "long" });
+  const monthTable = (list) => `<div class="bg-c-sub"><table class="bg-c-months">
+      <thead><tr><th scope="col">${esc(L.campusMonth)}</th><th scope="col">${esc(L.campusReceivedShort)}</th>
+        <th scope="col">${esc(L.campusPlanned)}</th><th scope="col">${esc(L.campusDiff)}</th></tr></thead>
+      <tbody>${months.slice(0, full).map((m) => {
+        const got = sum(list, (r) => Number(r.received[m.i] ?? 0));
+        const plan = sum(list, (r) => Number(r.monthly[m.i] ?? 0));
+        return `<tr><th scope="row">${esc(mShort.format(m.date))}</th><td>${esc(money(got))}</td><td>${esc(money(plan))}</td><td>${diffText(got - plan)}</td></tr>`;
+      }).join("")}</tbody></table>
+      ${full < 12 ? `<p class="bg-c-later">${esc(full ? L.campusLater(mLong.format(months[full].date)) : L.campusNoneClosed)}</p>` : ""}</div>`;
+
   const accounts = [...new Map(rows.map((r) => [r.account_code, r.account_name])).entries()];
   return `<section class="dcard"><div class="dcard-h"><h2>${esc(L.campusHeading)}</h2></div>
     <div class="bg-c-cols" aria-hidden="true"><span></span><span>${esc(recvLabel)}</span><span>${esc(L.campusPlanned)}</span>
@@ -367,13 +396,13 @@ function campusIncome(rows, d) {
         <summary class="bg-c-row">
           <span class="bg-c-name"><b>${esc(name)}</b>${bar(f)}${soFar(f)}</span>${nums(f)}
         </summary>
-        <div class="bg-c-sub">${list.map((r) => {
+        ${new Set(list.map((r) => r.location_code)).size === 1 ? monthTable(list) : `<div class="bg-c-sub">${list.map((r) => {
           const c = figures([r]);
           return `<div class="bg-c-row">
             <span class="bg-c-name"><b>${esc(r.location_name)}</b>${bar(c)}${soFar(c)}</span>${nums(c)}
             ${r.note ? `<p class="bg-note">${esc(r.note)}</p>` : ""}
           </div>`;
-        }).join("")}</div>
+        }).join("")}</div>`}
       </details>`;
     }).join("")}
     <p class="bg-hint">${esc(L.campusNote)}</p>
@@ -467,6 +496,7 @@ function detail(budget, d, period, multi) {
   const option = (m, on) => `<option value="${m.i}"${on ? " selected" : ""}>${esc(m.label)}</option>`;
   return `${multi ? `<a class="back-link" href="#/budget">← ${esc(L.back)}</a>` : ""}
     ${head(L.through(budget.budget_name, LONG.format(dateOf(d.load.through_date))))}
+    ${howCurrent()}
     <section class="dcard bg-summary">
       <div class="bg-stats">
         ${stat(L.remaining, money(t.remaining), L.remainingNote, t.remaining < 0 ? "is-over" : "is-main")}
@@ -528,7 +558,7 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
   // Top for church-wide leaders (Nov 10, Ryan): just two answers. Giving
   // actual vs planned, spending actual vs planned, each with its bar.
   const pAll = progressFor(counted.map((b) => b.budget_id), d);
-  const big = (kind, actual, plan, year, goodWhenOver, note, includes = "") => {
+  const big = (kind, actual, plan, year, goodWhenOver, note, includes = "", tickText = "") => {
     const diff = actual - plan;
     const good = goodWhenOver ? diff >= 0 : diff <= 0;
     const scale = Math.max(year, actual, 1);
@@ -537,15 +567,32 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
         <span class="bg-big-k">${esc(kind)}</span>
         <b>${esc(money(actual))}</b>
         <span class="bg-big-sub">${esc(L.bigPlanned(money(plan)))} <em class="${good ? "is-ahead" : "is-behind"}">${esc(L.bigDiff(money(Math.abs(diff)), diff >= 0, goodWhenOver))}</em></span>
-        <div class="bg-bar"><i class="${!goodWhenOver && actual > year ? "is-over" : ""}" style="width:${at(actual)}"></i><u style="left:${at(plan)}"></u></div>
+        <div class="bg-bar"><i class="${!goodWhenOver && actual > year ? "is-over" : ""}" style="width:${at(actual)}"></i>${tick(at(plan), tickText)}</div>
         <small>${esc(note)}</small>
         ${includes ? `<small class="bg-big-inc">${esc(includes)}</small>` : ""}
       </div>`;
   };
+  // Ryan and Chris (Dec 1): "Spent so far" covers everything they see, split
+  // into four buckets under the big bar. Area operating = the campus cards
+  // below; Central operating = Central Services and Online. Payroll and
+  // occupancy aren't in Finance's export yet, so they say so.
+  const pRest = progressFor(restricted.map((b) => b.budget_id), d);
+  const pSum = { spent: pAll.spent + pRest.spent, planned: pAll.planned + pRest.planned, budget: pAll.budget + pRest.budget, label: pAll.label };
+  const bucket = (name, p) => p && p.budget > 0
+    ? labeledBar(name, p.spent, p.planned, p.budget, spendLine(p), true)
+    : `<div class="bg-lbar"><span class="bg-lbar-k">${esc(name)}</span><small class="bg-lbar-none">${esc(L.bucketNotLoaded)}</small></div>`;
+  const buckets = `<div class="bg-buckets">
+      ${bucket(L.buckets.area, pAll)}
+      ${bucket(L.buckets.central, pRest)}
+      ${bucket(L.buckets.payroll, null)}
+      ${bucket(L.buckets.occupancy, null)}
+    </div>`;
   const top = many && counted.length ? `<section class="dcard bg-summary"><div class="dcard-h"><h2>${esc(L.allCornerstone)}</h2></div>
       <div class="bg-bigs">
-        ${campus.length ? big(L.giving, give.got, give.plan, give.annual, true, L.bigGiveNote(give.label, money(give.annual))) : ""}
-        ${big(L.spending, pAll.spent, pAll.planned, pAll.budget, false, L.bigSpendNote(pAll.label, money(pAll.budget)), L.spendIncludes)}
+        ${campus.length ? big(L.giving, give.got, give.plan, give.annual, true, L.bigGiveNote(give.label, money(give.annual)), "", give.tick) : ""}
+        ${churchWide
+          ? `<div>${big(L.spending, pSum.spent, pSum.planned, pSum.budget, false, L.bigSpendNote(pSum.label, money(pSum.budget)), "", pSum.label)}${buckets}</div>`
+          : big(L.spending, pAll.spent, pAll.planned, pAll.budget, false, L.bigSpendNote(pAll.label, money(pAll.budget)), L.spendIncludes, pAll.label)}
       </div></section>`
     : counted.length ? `<section class="dcard bg-summary"><div class="dcard-h"><h2>${esc(many ? L.allCampuses : L.myMinistries)}</h2></div>
       <div class="bg-stats">
@@ -591,11 +638,12 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
   const apart = restricted.length ? `<h2 class="bg-group-h">${esc(L.ryanChrisHeading)}</h2>
     <p class="bg-hint bg-group-sub">${esc(L.ryanChrisNote)}</p>
     <section class="dcard bg-summary"><div class="bg-bigs">
-      ${big(L.spending, rp.spent, rp.planned, rp.budget, false, L.bigSpendNote(rp.label, money(rp.budget)), L.spendIncludes)}
+      ${big(L.spending, rp.spent, rp.planned, rp.budget, false, L.bigSpendNote(rp.label, money(rp.budget)), L.spendIncludes, rp.label)}
     </div></section>
     ${restrictedPlaces.map(([code, name]) => campCard(code, name, restricted, otherCampus)).join("")}` : "";
 
   return `${head(L.throughAll(LONG.format(dateOf(d.load.through_date))))}
+    ${howCurrent()}
     ${many ? "" : campusIncome(campus, d)}${top}${camps}${apart}`;
   // Church-wide (many campuses): no Campus income card, since each campus card
   // carries its own giving bar. One campus: the earlier layout, unchanged.
