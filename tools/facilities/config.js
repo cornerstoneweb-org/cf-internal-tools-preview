@@ -10,7 +10,10 @@ export const CONFIG = {
   name: "Facilities Requests",
   owner: "Joe",
 
-  demo: true,   // shows the demo bar and uses demo data
+  // true: demo data everywhere. "preview": demo data on the preview site
+  // only (or with ?demo in the address); real Supabase data on live and
+  // localhost (Ryan, 2026-11-30).
+  demo: "preview",
   demoHomeCampus: "livermore",  // mockup stand-in for the signed-in person's campus
 
   // Feature switches. Approvals are built but off for v1 (tracking only).
@@ -31,10 +34,11 @@ export const CONFIG = {
   // just opens Teams.
   teamsContact: { name: "Joe", email: "" },
 
-  // Campuses come from config/site.config.js. Online and San Ramon Valley
-  // have no building (Ryan, 2026-11-30). Anyone whose home campus is not on
-  // the list (San Ramon, Central Support, Online) gets nothing pre-picked.
-  campusExclude: ["online", "san-ramon-valley"],
+  // Campuses come from config/site.config.js. Facilities covers Brentwood,
+  // Livermore and Walnut Creek only (Ryan, 2026-11-30); Hayward, San Ramon
+  // Valley and Online get no requests. Anyone whose home campus is not on
+  // the list gets nothing pre-picked on the form.
+  campusExclude: ["online", "san-ramon-valley", "hayward"],
 
   // Demo bar: who you are pretending to be.
   viewers: [
@@ -61,7 +65,7 @@ export const CONFIG = {
   ],
 
   // Four levels, each with a plain rule (Ryan, 2026-11-30). Normal is the
-  // form's default. Urgent tells people to call Joe as well.
+  // form's default. Urgent also tells people to contact the team directly.
   priorities: [
     { id: "urgent", label: "Urgent", blurb: "A safety issue, or it stops a service or event. Same day." },
     { id: "high",   label: "High",   blurb: "It's blocking someone's work. Within 2 to 3 days." },
@@ -94,9 +98,13 @@ export const CONFIG = {
     formCampus: "Campus",
     formLocation: "Where exactly?",
     formLocationHint: "Room, building or area. \"Kids wing, room 4\" is perfect.",
-    formTitleLabel: "What's going on?",
-    formTitleHint: "A short summary, like \"Sink leaking in the café\".",
-    formDetails: "Details",
+    // Three fields (Ryan, Nov 30): a short name to track it by, a one or two
+    // sentence summary, then the full description.
+    formTitleLabel: "Request name",
+    formTitleHint: "A short name that's easy to track, like \"Café sink leak\".",
+    formSummary: "What's going on?",
+    formSummaryHint: "A sentence or two, like \"The sink under the café counter drips into the cabinet.\"",
+    formDetails: "Detailed description",
     formDetailsHint: "Anything that helps: when it started, what you tried, how bad it is.",
     formPriority: "How urgent?",
     formPriorityNote: "The facilities team may adjust the priority after taking a look. We'll do our best to let you know if it changes.",
@@ -108,11 +116,23 @@ export const CONFIG = {
     formNeedBy: "Needed by",
     formSubmit: "Send request",
     formCancel: "Cancel",
-    emergencyWarn: "Don't wait on the form. Call or text Joe now, then send this so it gets tracked.",
-    codesWarn: "Never type door codes or alarm codes into a request. Joe will handle those in person or by phone.",
+    // Urgent (Ryan, Nov 30): send the form first, then follow up directly.
+    emergencyWarn: "Go ahead and send this form, then follow up by calling or texting a facilities team member so they know right away.",
+    sentUrgent: "Your request is sent. Now follow up with a call or text to a facilities team member so they know right away.",
+    codesWarn: "Never type door codes or alarm codes into a request. The facilities team will handle those in person or by phone.",
     photoPrivacy: "In the real version, photos go to private storage only the facilities team and you can see.",
 
+    loading: "Loading requests…",
+    loadFailed: "We couldn't load facilities requests. Refresh to try again.",
+    sending: "Sending…",
+    saveFailed: "That didn't save. Check your connection and try again.",
+    photosFailed: (n) => `Your request was sent, but ${n === 1 ? "a photo" : `${n} photos`} didn't upload.`,
     sent: (id) => `Request #${id} sent. The facilities team got a Teams message.`,
+    // Drop-down confirmation after Send.
+    sentTitle: (id) => `Got it. Request #${id} is in.`,
+    sentNext: (label, rule) => `The facilities team has it and got a Teams message. You marked it ${label}: ${rule.charAt(0).toLowerCase()}${rule.slice(1)}`,
+    sentWho: "Let our facilities team know if you have questions.",
+    sentClose: "Got it",
 
     // Tile headings start with whose numbers they are: "My open", "All urgent".
     tileWhoAll: "All",
@@ -152,8 +172,27 @@ export const CONFIG = {
     unassigned: "Not assigned yet",
     timeline: "History",
     msgHead: "Questions or updates?",
-    msgBody: (name) => `Message ${name} in Teams.`,
-    msgButton: (name) => `Message ${name}`,
+    // Team notes on a request (Ryan, Nov 30): status for the task.
+    noteHead: "Add a note",
+    notePlaceholder: "What's happening with this one?",
+    noteWho: "Who can see this note",
+    notePrivate: "Private",
+    notePrivateHint: "Facilities team and Ryan only",
+    notePublic: "Public",
+    notePublicHint: "Also shown to the person who sent it",
+    notePrivateTag: "Private note · facilities team and Ryan only",
+    notePublicTag: "Public note · the requester can see this",
+    noteAdd: "Add note",
+    noteSavedPrivate: "Private note added.",
+    noteSavedPublic: "Public note added. The requester can see it.",
+    edit: "Edit",
+    editRequest: "Edit request",
+    editAria: (id, title) => `Edit request #${id}, ${title}`,
+    editTitle: (id) => `Edit request #${id}`,
+    editSave: "Save changes",
+    editSaved: "Changes saved.",
+    msgBody: () => "Let our facilities team know in Teams.",
+    msgButton: () => "Message the facilities team",
     msgPrefill: (id, title) => `About facilities request #${id} (${title}): `,
     notified: (name) => `${name} notified in Teams`,
     manage: "Manage",

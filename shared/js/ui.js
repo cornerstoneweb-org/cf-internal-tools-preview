@@ -16,6 +16,7 @@ export function renderHeader(mount, { current } = {}) {
 export function toast(message) {
   const el = document.createElement("div");
   el.className = "cf-toast";
+  el.setAttribute("role", "status");
   el.textContent = message;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 4000);

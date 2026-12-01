@@ -81,7 +81,7 @@ export function demoRequests(now = Date.now()) {
       ],
     },
     {
-      id: 1043, type: "repair", campus: "hayward", location: "Kitchen",
+      id: 1043, type: "repair", campus: "livermore", location: "Kitchen",
       title: "Dishwasher not draining",
       details: "Standing water in the bottom after every cycle.",
       priority: "low", status: "new", assignee: null,

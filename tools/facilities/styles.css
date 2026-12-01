@@ -265,3 +265,58 @@
 .fx-tab-n { display: inline-block; margin-left: 6px; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: #E2E9EE; color: var(--slate); font-size: .75rem; text-align: center; }
 .fx-tab.is-on .fx-tab-n { background: var(--teal-d); color: #fff; }
 .fx-stabs-gap { flex: 1; }
+
+/* ---------- drop-down confirmation after Send (Nov 30) ---------- */
+.fx-sent { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 var(--space-4); padding: 18px 20px;
+  border-radius: 18px; background: var(--teal-wash); border: 1px solid #BFE1EA; box-shadow: var(--shadow);
+  transform-origin: top center; animation: fx-sent-in .45s cubic-bezier(.2,.9,.3,1.15) both; }
+.fx-sent:focus { outline: none; }
+.fx-sent.is-urgent { background: #FFF6F1; border-color: #F6C8B0; }
+.fx-sent-ic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--teal-d); color: #fff;
+  animation: fx-sent-pop .5s .25s cubic-bezier(.2,.9,.3,1.3) both; }
+.fx-sent.is-urgent .fx-sent-ic { background: var(--fx-urgent); }
+.fx-sent-ic svg { width: 22px; height: 22px; stroke-width: 2.4; }
+.fx-sent-body { display: grid; gap: 6px; min-width: 0; }
+.fx-sent h2 { font-size: 1.15rem; letter-spacing: -.01em; }
+.fx-sent p { color: var(--slate); font-size: .95rem; line-height: 1.45; }
+.fx-sent .fx-sent-urgent { color: #8A2C07; font-weight: 600; }
+.fx-sent .fx-sent-who { color: var(--ink); font-weight: 500; }
+.fx-sent-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.fx-sent.is-closing { animation: fx-sent-out .22s ease-in both; }
+@keyframes fx-sent-in { from { opacity: 0; transform: translateY(-18px) scaleY(.92); } to { opacity: 1; transform: none; } }
+@keyframes fx-sent-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fx-sent-out { to { opacity: 0; transform: translateY(-12px); } }
+@media (prefers-reduced-motion: reduce) { .fx-sent, .fx-sent-ic, .fx-sent.is-closing { animation: none; } }
+
+/* ---------- edit buttons (Nov 30) ---------- */
+.fx-rowwrap { display: flex; align-items: center; gap: 8px; }
+.fx-rowwrap > .fx-row { flex: 1; min-width: 0; }
+.fx-rowwrap[hidden] { display: none; }
+.fx-edit { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.fx-edit svg { width: 16px; height: 16px; }
+.fx-dtitle-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+@media (max-width: 560px) { .fx-rowwrap .fx-edit span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .fx-rowwrap .fx-edit { padding: 9px; } }
+
+/* ---------- team notes (Nov 30): clearly marked public or private ---------- */
+.fx-notebox { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.fx-note-who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fx-note-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.fx-note-opt > span { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; padding: 8px 10px; border-radius: 12px; border: 2px solid var(--line-2); cursor: pointer; font-size: .85rem; }
+.fx-note-opt > span svg { width: 16px; height: 16px; grid-row: span 2; }
+.fx-note-opt small { grid-column: 2; color: var(--slate); font-size: .75rem; line-height: 1.25; }
+.fx-note-opt.is-private input:checked + span { border-color: #5B3FB8; background: #F4F1FE; }
+.fx-note-opt.is-public input:checked + span { border-color: var(--teal-d); background: var(--teal-wash); }
+.fx-note-opt input:focus-visible + span { outline: 2px solid var(--teal); outline-offset: 2px; }
+.fx-h.fx-note { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; color: var(--ink); }
+.fx-h.fx-note.is-private { background: #F4F1FE; border-left: 4px solid #5B3FB8; }
+.fx-h.fx-note.is-public { background: var(--teal-wash); border-left: 4px solid var(--teal-d); }
+.fx-note-tag { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.fx-note.is-private .fx-note-tag { color: #5B3FB8; }
+.fx-note.is-public .fx-note-tag { color: var(--teal-d); }
+.fx-note-tag svg { width: 14px; height: 14px; }
+.fx-note-body { white-space: pre-wrap; font-size: .92rem; }
+
+/* ---------- summary under the request name (Nov 30) ---------- */
+.fx-summary { font-size: 1.05rem; color: var(--ink); line-height: 1.5; margin: 0 0 var(--space-2); }
+.fx-sent-pri { color: var(--ink); font-weight: 700; }
+.fx-sent.is-urgent .fx-sent-pri { color: #A3360A; }

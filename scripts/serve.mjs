@@ -46,8 +46,11 @@ const TYPES = {
 
 const IGNORE = /(^|[\\/])(\.git|node_modules|brand-assets|Graphics|\.DS_Store)([\\/]|$)/;
 
+// Served as its own file (/__reload.js) so the Staff Hub's Content Security
+// Policy, which blocks inline scripts, still lets live reload run locally.
 const RELOAD_SNIPPET = `
-<script>
+<script src="/__reload.js"></script>`;
+const RELOAD_JS = `
 (() => {
   let wasDown = false;
   const connect = () => {
@@ -58,7 +61,7 @@ const RELOAD_SNIPPET = `
   };
   connect();
 })();
-</script>`;
+`;
 
 /* ---------- live reload clients ---------- */
 const clients = new Set();
@@ -92,6 +95,7 @@ function send(res, code, type, body, extra = {}) {
 }
 
 const server = http.createServer((req, res) => {
+  if (req.url === "/__reload.js") return send(res, 200, "text/javascript; charset=utf-8", RELOAD_JS);
   if (req.url === "/__reload") {
     res.writeHead(200, {
       "Content-Type": "text/event-stream",

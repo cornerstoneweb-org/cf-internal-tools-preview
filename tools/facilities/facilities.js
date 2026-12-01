@@ -7,17 +7,24 @@
 //   #/facilities/new          new request form
 //   #/facilities/r/1048       one request
 //
-// MOCKUP: demo data in this browser only. The visibility rules below (staff
-// see their own, team notes hidden from requesters, approvals only for Ryan)
-// are the same rules the Supabase RLS policies will enforce for real. Here
-// they only decide what to draw.
+// Two modes (Nov 30): real data from Supabase (live and localhost), or demo
+// data kept in this browser only (the preview site, or ?demo in the
+// address). The visibility rules below only decide what to draw; the lock is
+// RLS in the database (db/policies/facility_requests.sql). Real reads and
+// writes live in store.js.
 
 import { CONFIG } from "./config.js";
-import { CAMPUSES } from "../../config/site.config.js";
+import { CAMPUSES, PREVIEW_HOSTS } from "../../config/site.config.js";
 import { demoRequests } from "./demo-data.js";
+import * as store from "./store.js";
+import { changeText } from "./history.js";
+
+const DEMO = CONFIG.demo === true
+  || (CONFIG.demo === "preview" && PREVIEW_HOSTS.includes(location.hostname))
+  || new URLSearchParams(location.search).has("demo");
 
 const L = CONFIG.labels;
-const STORE = "cf-facilities-demo-v2";   // v2: new priority names (Nov 30)
+const STORE = "cf-facilities-demo-v3";   // v3: three campuses (Nov 30)
 const VIEWER = "cf-facilities-viewer";
 const BASE = "#/facilities";
 
@@ -36,9 +43,12 @@ const IC = {
   key:    svg('<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/>'),
   plus:   svg('<path d="M12 5v14M5 12h14"/>'),
   back:   svg('<path d="m15 6-6 6 6 6"/>'),
+  check:  svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  pencil: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
   camera: svg('<rect x="3" y="7" width="18" height="13" rx="2.5"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7 10 4.5h4L15.5 7"/>'),
   x:      svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   alert:  svg('<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>'),
+  eye:    svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   lock:   svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
 };
 
@@ -46,7 +56,8 @@ const IC = {
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
 
-function loadRequests() {
+function loadDemo() {
+  if (!DEMO) return [];
   try {
     const saved = JSON.parse(read(STORE) ?? "null");
     if (Array.isArray(saved)) return saved;
@@ -55,11 +66,16 @@ function loadRequests() {
 }
 
 const state = {
-  requests: loadRequests(),
+  requests: loadDemo(),
   viewer: CONFIG.viewers.some((v) => v.id === read(VIEWER)) ? read(VIEWER) : "staff",
   filters: { status: "open", who: "all", campus: "all", priority: "all", q: "",
              mineStatus: "open", mineCampus: "all", minePriority: "all" },
   draftPhotos: [],
+  justSent: null,   // id of a request sent a moment ago: its page opens with the confirmation
+  ready: DEMO,      // real mode: false until the first load from Supabase finishes
+  failed: false,    // real mode: the load failed
+  team: [],         // real mode: the facilities team from the database (id = work email)
+  busy: false,      // real mode: a save is in flight
 };
 if (state.viewer === "eric") state.filters.who = "eric";
 
@@ -67,6 +83,7 @@ let mountEl = null;
 let ctx = { userName: "", toast: () => {} };
 
 function save() {
+  if (!DEMO) return;   // real changes are saved as they happen (store.js)
   if (!write(STORE, JSON.stringify(state.requests))) {
     ctx.toast("Demo storage is full. Use Reset demo.");
   }
@@ -81,14 +98,23 @@ const campuses = () => CAMPUSES.filter((c) => !CONFIG.campusExclude.includes(c.i
 // home campus has no facilities location gets nothing picked.
 // CONFIG.demoHomeCampus is only used when the page runs outside the hub.
 let ctxHomeCampus;   // undefined until the hub passes one in
-const homeCampus = () => ctxHomeCampus !== undefined ? ctxHomeCampus : (CONFIG.demo ? CONFIG.demoHomeCampus : null);
+const homeCampus = () => ctxHomeCampus !== undefined ? ctxHomeCampus : (DEMO ? CONFIG.demoHomeCampus : null);
 const campusName = (id) => CAMPUSES.find((c) => c.id === id)?.name ?? id;
 const statusOf = (id) => CONFIG.statuses.find((s) => s.id === id) ?? CONFIG.statuses[0];
 const priOf = (id) => CONFIG.priorities.find((p) => p.id === id) ?? CONFIG.priorities.find((p) => p.id === "normal");
 const typeOf = (id) => CONFIG.types.find((t) => t.id === id) ?? CONFIG.types[0];
 const PRI_RANK = { urgent: 0, high: 1, normal: 2, low: 3 };
 const isOpen = (r) => r.status !== "done";
-const isTeam = (v = state.viewer) => v === "joe" || v === "eric";
+// Who can be assigned work: the demo's made-up team, or the real facilities
+// team from the database plus "Vendor".
+const team = () => DEMO ? CONFIG.team
+  : [...state.team, CONFIG.team.find((t) => t.id === "vendor")].filter(Boolean);
+const isTeam = (v = state.viewer) => v !== "vendor" && team().some((t) => t.id === v);
+// The facilities lead (Joe) is the Teams contact; he doesn't need "Message Joe".
+const isLead = (v = state.viewer) => {
+  const first = String(CONFIG.teamsContact?.name ?? "").toLowerCase();
+  return Boolean(first) && String(team().find((t) => t.id === v)?.name ?? "").toLowerCase().split(" ")[0] === first;
+};
 const isRyan = (v = state.viewer) => v === "ryan";
 const seesAll = (v = state.viewer) => v !== "staff";
 
@@ -99,7 +125,7 @@ const actor = () => (state.viewer === "staff" ? "me" : state.viewer);
 function nameOf(id, req) {
   if (id === "me") return ctx.userName || "You";
   if (id === "system") return L.teamsTag;
-  const t = CONFIG.team.find((x) => x.id === id);
+  const t = team().find((x) => x.id === id);
   if (t) return t.name;
   if (id === CONFIG.approver.id) return CONFIG.approver.name;
   if (req?.requester?.id === id) return req.requester.name;
@@ -132,6 +158,10 @@ const DAY_ONLY = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "sh
 function visible(r) {
   return seesAll() || r.requester.id === "me";
 }
+// The person who sent it can edit while it's open; the team and admin, always.
+const canEdit = (r) => (r.requester.id === "me" && isOpen(r)) || isTeam() || isRyan();
+const editLink = (r, cls = "") => canEdit(r)
+  ? `<a class="btn btn-ghost btn-small fx-edit${cls}" href="${BASE}/edit/${r.id}" aria-label="${esc(L.editAria(r.id, r.title))}">${IC.pencil}<span>${esc(L.edit)}</span></a>` : "";
 const approvalsOn = () => CONFIG.features?.approvals === true;
 const pendingApprovals = () => !approvalsOn() ? [] : state.requests.filter((r) => r.approval?.state === "pending");
 
@@ -159,7 +189,7 @@ function go(hash) {
 function demoBar() {
   // Inside the hub (Nov 10) the person comes from the hub's own sign-in or
   // "View as", so the demo's role switcher is not shown.
-  if (!CONFIG.demo || ctx.followHub) return "";
+  if (!DEMO || ctx.followHub) return "";
   const btns = CONFIG.viewers.map((v) =>
     `<button type="button" class="fx-viewer${v.id === state.viewer ? " is-on" : ""}" data-viewer="${esc(v.id)}"
       aria-pressed="${v.id === state.viewer}" title="${esc(v.note)}">${esc(v.label)}</button>`).join("");
@@ -200,7 +230,8 @@ function rowHTML(r) {
   const assignee = seesAll()
     ? `<span class="fx-assignee${r.assignee ? "" : " is-none"}">${esc(r.assignee ? assigneeName(r) : "Unassigned")}</span>` : "";
   const photo = r.photos?.length ? `<span class="fx-has-photo" title="Has photos">${IC.camera}</span>` : "";
-  return `<a class="fx-row" href="${BASE}/r/${r.id}" data-q="${esc([r.id, r.title, r.details, r.location, campusName(r.campus), nameOf(r.requester.id, r), assigneeName(r)].join(" ").toLowerCase())}">
+  return `<div class="fx-rowwrap" data-q="${esc([r.id, r.title, r.summary, r.details, r.location, campusName(r.campus), nameOf(r.requester.id, r), assigneeName(r)].join(" ").toLowerCase())}">
+    <a class="fx-row" href="${BASE}/r/${r.id}">
       <span class="fx-dot fx-pri-${esc(r.priority)}" title="${esc(priOf(r.priority).label)}"></span>
       <span class="fx-type" title="${esc(typeOf(r.type).label)}">${IC[typeOf(r.type).icon]}</span>
       <span class="fx-row-main">
@@ -208,7 +239,7 @@ function rowHTML(r) {
         <span class="fx-row-sub">${esc(campusName(r.campus))} · ${esc(r.location)}${who} · ${esc(isOpen(r) ? ago(r.createdAt) : L.doneOn(DAY.format(new Date(doneAt(r)))))}</span>
       </span>
       <span class="fx-row-side">${approvalTag(r)}${assignee}${statusPill(r)}</span>
-    </a>`;
+    </a>${isOpen(r) ? editLink(r) : ""}</div>`;
 }
 
 function sortRequests(list) {
@@ -308,9 +339,9 @@ function queueView() {
     .map((s) => tabHTML(s.id, s.label, nStatus(s.id), f.status)).join("")
     + `<span class="fx-stabs-gap"></span>${tabHTML("done", statusOf("done").label, nStatus("done"), f.status)}`;
   const nWho = (id) => open.filter((r) => id === "all" || (id === "none" ? !r.assignee : r.assignee === id)).length;
-  const team = [...CONFIG.team].sort((a, b) => Number(b.id === state.viewer) - Number(a.id === state.viewer));
+  const people = [...team()].sort((a, b) => Number(b.id === state.viewer) - Number(a.id === state.viewer));
   const whoOpts = [{ id: "all", label: L.filterAnyone },
-    ...team.map((t) => ({ id: t.id, label: t.id === state.viewer ? L.filterMe : t.name })),
+    ...people.map((t) => ({ id: t.id, label: t.id === state.viewer ? L.filterMe : t.name })),
     { id: "none", label: L.filterUnassigned }]
     .map((o) => `<option value="${esc(o.id)}"${f.who === o.id ? " selected" : ""}>${esc(`${o.label} (${nWho(o.id)})`)}</option>`).join("");
 
@@ -381,57 +412,66 @@ function approvalsView() {
 }
 
 /* ================= new request ================= */
-function newView() {
+// The same form sends a new request or edits one (Ryan, Nov 30): the person
+// who sent it can edit it while it's open; the facilities team and admin can
+// edit any request.
+function newView(r = null) {
   state.draftPhotos = [];
   const types = CONFIG.types.map((t, i) => `<label class="fx-pick">
       <input type="radio" name="type" value="${esc(t.id)}"${i === 0 ? " checked" : ""}>
       <span class="fx-pick-in"><span class="fx-pick-ic">${IC[t.icon]}</span><b>${esc(t.label)}</b><span>${esc(t.blurb)}</span></span>
     </label>`).join("");
-  const home = homeCampus();
+  const home = r ? r.campus : homeCampus();
   const camp = campuses().map((c) => `<label class="fx-chip-radio"><input type="radio" name="campus" value="${esc(c.id)}"${c.id === home ? " checked" : ""} required><span>${esc(c.name)}</span></label>`).join("");
   const pri = CONFIG.priorities.map((p) => `<label class="fx-pri-opt fx-pri-${p.id}">
-      <input type="radio" name="priority" value="${esc(p.id)}"${p.id === "normal" ? " checked" : ""}>
+      <input type="radio" name="priority" value="${esc(p.id)}"${p.id === (r?.priority ?? "normal") ? " checked" : ""}>
       <span><b><i class="fx-dot fx-pri-${p.id}"></i>${esc(p.label)}</b><span>${esc(p.blurb)}</span></span>
     </label>`).join("");
-  return `<a class="fx-back" href="${BASE}">${IC.back}${esc(L.back)}</a>
+  const backTo = r ? `${BASE}/r/${r.id}` : BASE;
+  return `<a class="fx-back" href="${backTo}">${IC.back}${esc(L.back)}</a>
     <div class="page-head has-accent fx-head" style="--sec:var(--sec-requests)">
-      <div><h1 class="page-title">${esc(L.formTitle)}</h1></div>
+      <div><h1 class="page-title">${esc(r ? L.editTitle(r.id) : L.formTitle)}</h1></div>
     </div>
-    <form class="fx-form" id="fx-form" novalidate>
+    <form class="fx-form" id="fx-form" novalidate${r ? ` data-edit="${r.id}"` : ""}>
       ${CONFIG.types.length > 1 ? `<fieldset class="fx-field"><legend>${esc(L.formType)}</legend><div class="fx-picks">${types}</div></fieldset>` : `<input type="hidden" name="type" value="${esc(CONFIG.types[0].id)}">`}
 
       <label class="fx-field"><span class="fx-label">${esc(L.formTitleLabel)}</span>
-        <input class="fx-input" name="title" maxlength="90" required>
+        <input class="fx-input" name="title" maxlength="90" required value="${esc(r?.title ?? "")}">
         <span class="fx-hint">${esc(L.formTitleHint)}</span>
-        <span class="fx-err" data-err="title" hidden>Add a short summary.</span></label>
+        <span class="fx-err" data-err="title" hidden>Give it a short name.</span></label>
+
+      <label class="fx-field"><span class="fx-label">${esc(L.formSummary)}</span>
+        <textarea class="fx-input" name="summary" rows="2" maxlength="300" required>${esc(r?.summary ?? "")}</textarea>
+        <span class="fx-hint">${esc(L.formSummaryHint)}</span>
+        <span class="fx-err" data-err="summary" hidden>Say what's going on in a sentence or two.</span></label>
 
       <fieldset class="fx-field"><legend>${esc(L.formCampus)}</legend><div class="fx-chips">${camp}</div>
         <p class="fx-err" data-err="campus" hidden>Pick a campus.</p></fieldset>
 
       <label class="fx-field"><span class="fx-label">${esc(L.formLocation)}</span>
-        <input class="fx-input" name="location" maxlength="120" required>
+        <input class="fx-input" name="location" maxlength="120" required value="${esc(r?.location ?? "")}">
         <span class="fx-hint">${esc(L.formLocationHint)}</span>
-        <span class="fx-err" data-err="location" hidden>Tell Joe where to go.</span></label>
+        <span class="fx-err" data-err="location" hidden>Tell the team where to go.</span></label>
 
 
 
       <label class="fx-field"><span class="fx-label">${esc(L.formDetails)}</span>
-        <textarea class="fx-input" name="details" rows="4" maxlength="2000"></textarea>
+        <textarea class="fx-input" name="details" rows="4" maxlength="2000">${esc(r?.details ?? "")}</textarea>
         <span class="fx-hint">${esc(L.formDetailsHint)}</span></label>
 
       <fieldset class="fx-field"><legend>${esc(L.formPriority)}</legend><div class="fx-pris">${pri}</div>
         <p class="fx-hint">${esc(L.formPriorityNote)}</p>
         <p class="fx-warn fx-warn-emergency" id="fx-emergency" hidden>${IC.alert}<span>${esc(L.emergencyWarn)}</span></p></fieldset>
 
-      <div class="fx-field"><span class="fx-label">${esc(L.formPhotos)}</span>
+      ${r ? "" : `<div class="fx-field"><span class="fx-label">${esc(L.formPhotos)}</span>
         <div class="fx-photos" id="fx-photos"></div>
         <label class="fx-addphoto" id="fx-addphoto">${IC.camera}<span>Add photos</span>
           <input type="file" accept="image/*" multiple id="fx-file" hidden></label>
-        <span class="fx-hint">${esc(L.formPhotosHint)} ${esc(L.photoPrivacy)}</span></div>
+        <span class="fx-hint">${esc(L.formPhotosHint)} ${esc(L.photoPrivacy)}</span></div>`}
 
       <div class="fx-submit">
-        <button type="submit" class="btn">${esc(L.formSubmit)}</button>
-        <a class="btn btn-ghost" href="${BASE}">${esc(L.formCancel)}</a>
+        <button type="submit" class="btn">${esc(r ? L.editSave : L.formSubmit)}</button>
+        <a class="btn btn-ghost" href="${backTo}">${esc(L.formCancel)}</a>
       </div>
     </form>`;
 }
@@ -466,18 +506,25 @@ function shrink(file) {
 function submitForm(form) {
   const fd = new FormData(form);
   const v = (k) => String(fd.get(k) ?? "").trim();
-  const missing = ["title", "campus", "location"].filter((k) => !v(k));
+  const missing = ["title", "summary", "campus", "location"].filter((k) => !v(k));
   form.querySelectorAll("[data-err]").forEach((el) => { el.hidden = !missing.includes(el.dataset.err); });
   if (missing.length) {
     form.querySelector(`[data-err="${missing[0]}"]`)?.closest(".fx-field")?.scrollIntoView({ block: "center", behavior: "smooth" });
     return;
   }
-  const id = Math.max(1000, ...state.requests.map((r) => r.id)) + 1;
-  const now = new Date().toISOString();
   const type = v("type");
   const priority = v("priority") || "normal";
+  if (form.dataset.edit) {
+    const r = state.requests.find((x) => String(x.id) === form.dataset.edit);
+    const changes = { campus: v("campus"), location: v("location"), title: v("title"), summary: v("summary"), details: v("details"), priority };
+    if (r) saveEdit(r, changes);
+    return;
+  }
+  if (!DEMO) { submitReal(form, { type, priority, campus: v("campus"), location: v("location"), title: v("title"), summary: v("summary"), details: v("details") }); return; }
+  const id = Math.max(1000, ...state.requests.map((r) => r.id)) + 1;
+  const now = new Date().toISOString();
   const req = {
-    id, type, campus: v("campus"), location: v("location"), title: v("title"), details: v("details"),
+    id, type, campus: v("campus"), location: v("location"), title: v("title"), summary: v("summary"), details: v("details"),
     priority, status: "new", assignee: null,
     requester: { id: "me", name: "" }, createdAt: now,
     photos: state.draftPhotos.map((p) => ({ name: p.name, url: p.url })),
@@ -492,8 +539,85 @@ function submitForm(form) {
   state.requests.push(req);
   state.draftPhotos = [];
   save();
-  ctx.toast(L.sent(id));
+  state.justSent = id;   // the request page opens with the drop-down confirmation
   go(`${BASE}/r/${id}`);
+}
+
+// Real mode: save to Supabase, add any photos, then open the request with
+// the drop-down confirmation.
+async function submitReal(form, fields) {
+  if (state.busy) return;
+  state.busy = true;
+  const btn = form.querySelector('button[type="submit"]');
+  if (btn) { btn.disabled = true; btn.textContent = L.sending; }
+  try {
+    const id = await store.createRequest(fields);
+    const failed = state.draftPhotos.length ? await store.uploadPhotos(id, state.draftPhotos) : [];
+    state.draftPhotos = [];
+    await reload();
+    if (failed.length) ctx.toast(L.photosFailed(failed.length));
+    state.justSent = id;
+    go(`${BASE}/r/${id}`);
+  } catch (e) {
+    console.warn("[facilities] submit:", e?.message);
+    ctx.toast(L.saveFailed);
+    if (btn) { btn.disabled = false; btn.textContent = L.formSubmit; }
+  } finally {
+    state.busy = false;
+  }
+}
+
+// Real mode: one change from the Manage panel, then a fresh read so the page
+// shows exactly what the database now holds (including its History rows).
+async function saveReal(r, changes) {
+  if (state.busy) return;
+  state.busy = true;
+  try {
+    await store.updateRequest(r.id, changes);
+    const photos = r.photos;
+    await reload();
+    const fresh = state.requests.find((x) => x.id === r.id);
+    if (fresh && photos) fresh.photos = photos;   // keep the photo links already fetched
+  } catch (e) {
+    console.warn("[facilities] save:", e?.message);
+    ctx.toast(L.saveFailed);
+  } finally {
+    state.busy = false;
+    render();
+  }
+}
+
+// Saves an edit, then goes back to the request.
+async function saveEdit(r, changes) {
+  if (!DEMO) {
+    if (state.busy) return;
+    state.busy = true;
+    try {
+      await store.updateRequest(r.id, { ...changes, summary: changes.summary || null, details: changes.details || null });
+      await reload();
+      ctx.toast(L.editSaved);
+      go(`${BASE}/r/${r.id}`);
+    } catch (e) {
+      console.warn("[facilities] edit:", e?.message);
+      ctx.toast(L.saveFailed);
+    } finally {
+      state.busy = false;
+    }
+    return;
+  }
+  for (const f of ["title", "summary", "campus", "location", "details", "priority"]) {
+    if ((r[f] ?? "") !== (changes[f] ?? "")) log(r, changeText(f, r[f], changes[f]));
+  }
+  Object.assign(r, changes);
+  save();
+  ctx.toast(L.editSaved);
+  go(`${BASE}/r/${r.id}`);
+}
+
+async function reload() {
+  state.requests = await store.loadRequests((id) => nameOf(id));
+  state.ready = true;
+  state.failed = false;
 }
 
 /* ================= one request ================= */
@@ -504,6 +628,12 @@ function timelineHTML(r) {
     .filter((a) => seesAll() || !a.internal)
     .sort((a, b) => (new Date(b.at) - new Date(a.at)) || (b.i - a.i));
   return items.map((a) => {
+    if (a.note) {
+      return `<li class="fx-h fx-note ${a.internal ? "is-private" : "is-public"}">
+        <span class="fx-note-tag">${a.internal ? IC.lock : IC.eye}${esc(a.internal ? L.notePrivateTag : L.notePublicTag)}</span>
+        <span class="fx-note-body">${esc(a.text)}</span>
+        <span class="fx-h-meta">${esc(nameOf(a.by, r))} · <time datetime="${esc(a.at)}">${esc(DATE.format(new Date(a.at)))}</time></span></li>`;
+    }
     const text = a.kind === "teams" ? L.notified(nameOf(a.to, r)) : a.text;
     const who = a.kind === "teams" ? "" : `${esc(nameOf(a.by, r))} · `;
     return `<li class="fx-h${a.kind === "teams" ? " is-teams" : ""}"><span class="fx-h-text">${esc(text)}</span>
@@ -521,7 +651,7 @@ function teamsChatUrl(r) {
 
 function messageHTML(r) {
   const name = CONFIG.teamsContact?.name ?? "Joe";
-  if (actor() === "joe") return "";
+  if (isLead()) return "";
   return `<section class="fx-msg">
       <p><b>${esc(L.msgHead)}</b> ${esc(L.msgBody(name))}</p>
       <a class="btn" href="${esc(teamsChatUrl(r))}" target="_blank" rel="noopener">${esc(L.msgButton(name))}</a>
@@ -549,10 +679,10 @@ function managePanel(r) {
         <button type="button" class="btn btn-ghost" data-act="decline" data-id="${r.id}">${esc(L.decline)}</button>
       </div></div>`;
   }
-  if (!isTeam()) return "";
+  if (!isTeam() && !isRyan()) return "";
   const seg = CONFIG.statuses.map((s) => `<button type="button" class="fx-seg-btn${r.status === s.id ? " is-on" : ""}" data-act="status" data-val="${s.id}" aria-pressed="${r.status === s.id}">${esc(s.label)}</button>`).join("");
-  const assign = `<option value="">${esc(L.unassigned)}</option>${CONFIG.team.map((t) =>
-    `<option value="${t.id}"${r.assignee === t.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}`;
+  const assign = `<option value="">${esc(L.unassigned)}</option>${team().map((t) =>
+    `<option value="${esc(t.id)}"${r.assignee === t.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}`;
   const pri = CONFIG.priorities.map((p) => `<option value="${p.id}"${r.priority === p.id ? " selected" : ""}>${esc(p.label)}</option>`).join("");
   // Sending for approval is Joe's call, so only Joe sees it.
   const canSend = approvalsOn() && state.viewer === "joe" && r.approval?.state !== "pending" && r.status !== "done";
@@ -566,6 +696,17 @@ function managePanel(r) {
         <input class="fx-input" data-act="vendor" value="${esc(r.vendor ?? "")}" placeholder="Who's doing the work"></label>
       <label class="fx-field"><span class="fx-label">${esc(L.priority)}</span>
         <select class="fx-select" data-act="priority">${pri}</select></label>
+      <div class="fx-notebox">
+        <span class="fx-label">${esc(L.noteHead)}</span>
+        <textarea class="fx-input" id="fx-note" rows="3" maxlength="2000" placeholder="${esc(L.notePlaceholder)}"></textarea>
+        <div class="fx-note-who" role="radiogroup" aria-label="${esc(L.noteWho)}">
+          <label class="fx-note-opt is-private"><input type="radio" name="fx-note-who" value="private" checked>
+            <span>${IC.lock}<b>${esc(L.notePrivate)}</b><small>${esc(L.notePrivateHint)}</small></span></label>
+          <label class="fx-note-opt is-public"><input type="radio" name="fx-note-who" value="public">
+            <span>${IC.eye}<b>${esc(L.notePublic)}</b><small>${esc(L.notePublicHint)}</small></span></label>
+        </div>
+        <button type="button" class="btn btn-small" data-act="add-note">${esc(L.noteAdd)}</button>
+      </div>
       ${canSend ? `<details class="fx-approve-box">
         <summary>${esc(L.sendApproval)}</summary>
         <label class="fx-field"><span class="fx-label">${esc(L.approvalAmount)}</span>
@@ -584,6 +725,10 @@ function detailView(id) {
     return `<a class="fx-back" href="${back}">${IC.back}${esc(L.back)}</a>
       <p class="empty">That request isn't here, or it isn't yours to see.</p>`;
   }
+  if (!DEMO && r.photos === undefined) {
+    r.photos = [];
+    store.photoLinks(r.id).then((p) => { r.photos = p; if (p.length && current()?.id === r.id) render(); });
+  }
   const t = typeOf(r.type);
   const facts = [
     [L.detailCampus, campusName(r.campus)],
@@ -601,12 +746,14 @@ function detailView(id) {
     `<button type="button" class="fx-gal" data-act="zoom" data-i="${i}" aria-label="View photo ${i + 1}"><img src="${photoSrc(p.url)}" alt="${esc(p.name)}"></button>`).join("")}</div>` : "";
   const manage = managePanel(r);
   return `<a class="fx-back" href="${back}">${IC.back}${esc(L.back)}</a>
+    ${state.justSent === r.id ? sentHTML(r) : ""}
     <div class="fx-detail${manage ? "" : " is-solo"}" data-id="${r.id}">
       <div class="fx-detail-main">
         <div class="fx-dmeta"><span class="fx-id">#${r.id}</span><span class="fx-dtype">${IC[t.icon]}${esc(t.label)}</span>${statusPill(r)}${priPill(r)}</div>
-        <h1 class="fx-dtitle">${esc(r.title)}</h1>
+        <div class="fx-dtitle-row"><h1 class="fx-dtitle">${esc(r.title)}</h1>${editLink(r)}</div>
         ${approvalBanner(r)}
         <dl class="fx-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+        ${r.summary ? `<p class="fx-summary">${esc(r.summary)}</p>` : ""}
         ${r.details ? `<p class="fx-details">${esc(r.details)}</p>` : ""}
         ${photos}
         ${messageHTML(r)}
@@ -617,6 +764,25 @@ function detailView(id) {
       </div>
       ${manage ? `<aside class="fx-detail-side">${manage}</aside>` : ""}
     </div>`;
+}
+
+// Drop-down confirmation after Send (Ryan, Nov 30): says it arrived, what
+// happens next, and who to talk to with questions.
+function sentHTML(r) {
+  const p = priOf(r.priority);
+  return `<section class="fx-sent${r.priority === "urgent" ? " is-urgent" : ""}" role="status" aria-live="polite" tabindex="-1" id="fx-sent">
+      <span class="fx-sent-ic" aria-hidden="true">${IC.check}</span>
+      <div class="fx-sent-body">
+        <h2>${esc(L.sentTitle(r.id))}</h2>
+        <p>${esc(L.sentNext(p.label, p.blurb)).replace(esc(p.label), `<b class="fx-sent-pri">${esc(p.label)}</b>`)}</p>
+        ${r.priority === "urgent" ? `<p class="fx-sent-urgent">${esc(L.sentUrgent)}</p>` : ""}
+        <p class="fx-sent-who">${esc(L.sentWho)}</p>
+        <div class="fx-sent-actions">
+          <a class="btn btn-small" href="${BASE}/edit/${r.id}">${esc(L.editRequest)}</a>
+          <button type="button" class="btn btn-ghost btn-small" data-act="sent-close">${esc(L.sentClose)}</button>
+        </div>
+      </div>
+    </section>`;
 }
 
 /* ================= changes ================= */
@@ -637,16 +803,18 @@ const current = () => {
 
 function setStatus(r, val) {
   if (r.status === val) return;
+  const was = r.status;
   r.status = val;
   r.closedAt = val === "done" ? new Date().toISOString() : null;
-  log(r, `Marked ${statusOf(val).label}`);
+  log(r, changeText("status", was, val));
   notify(r, r.requester.id, val === "done" ? "Your request is done" : `Your request is now ${statusOf(val).label}`);
 }
 function setAssignee(r, val) {
+  const was = r.assignee;
   r.assignee = val || null;
-  log(r, val ? `Assigned to ${nameOf(val)}` : "Unassigned");
+  log(r, changeText("assign", was, val || null, (x) => nameOf(x)));
   if (val && val !== "vendor") notify(r, val, "Assigned to you");
-  if (val && r.status === "new") { r.status = "progress"; log(r, "Marked In progress"); }
+  if (val && r.status === "new") { r.status = "progress"; log(r, changeText("status", "new", "progress")); }
 }
 function decide(r, approved) {
   const note = document.getElementById(`fx-dn-${r.id}`)?.value.trim() ?? "";
@@ -685,6 +853,30 @@ function wire() {
     const r = current();
     const id = t.dataset.id && state.requests.find((x) => String(x.id) === t.dataset.id);
     switch (t.dataset.act) {
+      case "add-note": {
+        const box = document.getElementById("fx-note");
+        const body = box?.value.trim();
+        if (!r || !body) { box?.focus(); break; }
+        const isPrivate = mountEl.querySelector('input[name="fx-note-who"]:checked')?.value !== "public";
+        if (!DEMO) {
+          if (state.busy) break;
+          state.busy = true;
+          store.addNote(r.id, body, isPrivate)
+            .then(async () => { const photos = r.photos; await reload(); const f = state.requests.find((x) => x.id === r.id); if (f && photos) f.photos = photos; ctx.toast(isPrivate ? L.noteSavedPrivate : L.noteSavedPublic); })
+            .catch((e) => { console.warn("[facilities] note:", e?.message); ctx.toast(L.saveFailed); })
+            .finally(() => { state.busy = false; render(); });
+          break;
+        }
+        log(r, body, { note: true, internal: isPrivate });
+        save(); ctx.toast(isPrivate ? L.noteSavedPrivate : L.noteSavedPublic); render();
+        break;
+      }
+      case "sent-close": {
+        state.justSent = null;
+        const box = document.getElementById("fx-sent");
+        if (box) { box.classList.add("is-closing"); setTimeout(() => box.remove(), 220); }
+        break;
+      }
       case "reset":
         state.requests = demoRequests();
         state.filters = { status: "open", who: state.viewer === "eric" ? "eric" : "all", campus: "all", priority: "all", q: "",
@@ -692,6 +884,7 @@ function wire() {
         save(); ctx.toast("Demo data reset."); go(BASE);
         break;
       case "status":
+        if (!DEMO) { saveReal(r, { status: t.dataset.val }); break; }
         setStatus(r, t.dataset.val); save(); render();
         break;
       case "send-approval": {
@@ -746,11 +939,22 @@ function wire() {
     }
     const r = current();
     if (!r) return;
+    if (!DEMO) {
+      if (t.dataset.act === "assign") {
+        const vendor = t.value === "vendor";
+        saveReal(r, { assignee_email: vendor || !t.value ? null : t.value,
+                      vendor: vendor ? (r.vendor || "Vendor") : null,
+                      ...(t.value && r.status === "new" ? { status: "progress" } : {}) });
+      }
+      if (t.dataset.act === "priority") saveReal(r, { priority: t.value });
+      if (t.dataset.act === "vendor") saveReal(r, { vendor: t.value.trim() || "Vendor", assignee_email: null });
+      return;
+    }
     if (t.dataset.act === "assign") { setAssignee(r, t.value); save(); render(); }
     if (t.dataset.act === "priority") {
-      r.priority = t.value; log(r, `Priority set to ${priOf(t.value).label}`); save(); render();
+      log(r, changeText("priority", r.priority, t.value)); r.priority = t.value; save(); render();
     }
-    if (t.dataset.act === "vendor") { r.vendor = t.value.trim(); log(r, `Vendor: ${r.vendor || "none"}`); save(); render(); }
+    if (t.dataset.act === "vendor") { log(r, changeText("vendor", r.vendor, t.value.trim())); r.vendor = t.value.trim(); save(); render(); }
   });
 
   mountEl.addEventListener("input", (e) => {
@@ -777,8 +981,15 @@ function render() {
   if (!page) page = seesAll() ? "queue" : "mine";
   if (page === "queue" && !seesAll()) page = "mine";
   if (page === "approvals" && (!isRyan() || !approvalsOn())) page = seesAll() ? "queue" : "mine";
+  if (page !== "r" || String(arg) !== String(state.justSent)) state.justSent = null;   // the confirmation shows once
+  if (!state.ready) {
+    mountEl.innerHTML = `<div class="fx-root">${headHTML(page)}<p class="empty fx-none">${esc(state.failed ? L.loadFailed : L.loading)}</p></div>`;
+    return;
+  }
 
-  const body = page === "new" ? newView()
+  const editing = page === "edit" ? state.requests.find((x) => String(x.id) === String(arg)) : null;
+  const body = page === "edit" ? (editing && canEdit(editing) ? newView(editing) : detailView(arg))
+    : page === "new" ? newView()
     : page === "r" ? detailView(arg)
     : page === "queue" ? queueView()
     : page === "approvals" ? approvalsView()
@@ -789,11 +1000,35 @@ function render() {
   document.title = `Facilities · Staff Hub | Cornerstone Fellowship`;
 }
 
+// Real mode: the person's role comes from the database (my_roles): admin
+// sees everything like Ryan; the facilities team works the queue; everyone
+// else sees their own requests.
+async function loadReal() {
+  try {
+    const who = await store.whoAmI();
+    state.team = who.team;
+    state.viewer = who.roles.includes("admin") ? "ryan"
+      : who.roles.includes("facilities") && who.team.some((t) => t.id === who.email) ? who.email : "staff";
+    state.filters.who = isTeam() && !isLead() ? state.viewer : "all";
+    await reload();
+  } catch (e) {
+    console.warn("[facilities] load:", e?.message);
+    state.failed = true;
+  }
+  render();
+}
+
 export function mountFacilities(el, context = {}) {
   mountEl = el;
   ctx = { ...ctx, ...context };
   if ("homeCampusCode" in context) {
     ctxHomeCampus = campuses().find((c) => c.code === context.homeCampusCode)?.id ?? null;
+  }
+  if (!DEMO) {
+    wire();
+    if (!state.ready && !state.loading) { state.loading = true; loadReal().finally(() => { state.loading = false; }); }
+    render();
+    return;
   }
   if (ctx.followHub) {
     // Joe, Eric and Ryan get their facilities role; everyone else is staff.

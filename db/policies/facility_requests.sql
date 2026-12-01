@@ -21,3 +21,12 @@
 -- decider and time always set by the database. Retested as anon, a non-CF
 -- account, staff A, staff B, facilities and admin in a rolled-back
 -- transaction: 8 of 8 passed. Security advisor: same expected notices.
+--
+-- 2026-11-30, migrations 0015-0017: statuses new/progress/waiting/done;
+-- priorities urgent/high/normal/low; public.facilities_team() lists the
+-- facilities role (work email, name) to CF staff only (definer on purpose,
+-- an expected advisor note); requesters may edit title, campus, location,
+-- details and priority on their OWN OPEN requests, never status, assignee,
+-- vendor or approval; every change writes a History row with before/after.
+-- Retested as anon, a non-CF account, staff A, staff B, facilities and admin
+-- in a rolled-back transaction: 10 of 10 passed.
