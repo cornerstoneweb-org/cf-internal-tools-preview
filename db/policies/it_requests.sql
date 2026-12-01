@@ -1,0 +1,20 @@
+-- it_requests, it_updates, it-photos bucket
+-- Full definitions: migrations/0027_it_requests.sql (copy of Facilities)
+--
+-- Who can do what
+--   Not signed in / non-CF account : nothing
+--   CF staff : submit; see their OWN requests and non-private notes; edit
+--              their own open requests and archive/restore them; never
+--              status or assignee; never see private notes; photos on own
+--              requests only
+--   IT (Dennis) and admin : see and update all requests, private notes,
+--              delete notes (never History rows), all photos
+--   Server-set : requester, status and assignee on submit, timestamps,
+--              who archived, Teams stamp
+--
+-- Tested 2026-12-01 as anon, a non-CF account, staff A, staff B, IT and
+-- admin inside a rolled-back transaction: 16 of 16 checks passed.
+-- Security advisor: only the expected note that public.it_team() is a
+-- definer function callable by signed-in users (on purpose, like
+-- facilities_team(); it returns only the IT team's work email and name to
+-- CF staff).
