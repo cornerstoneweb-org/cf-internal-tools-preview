@@ -41,6 +41,9 @@ const KEYS = {
   budget_load: { by: "through_date" }, budgets: { by: "budget_id" }, budget_access: { by: "budget_id" },
   budget_lines: { by: "id" }, budget_transactions: { by: "id" }, budget_notes: { by: "id" },
   budget_campus_income: { by: "account_code" },
+  // Payroll and occupancy (Dec 1): the database shows these to Ryan and Chris
+  // only; everyone else gets no rows.
+  budget_fixed_costs: { by: "category" },
 };
 
 // Demo mode (Nov 10): the preview site and localhost never show real money.
@@ -55,8 +58,8 @@ export const DEMO = PREVIEW_HOSTS.includes(location.hostname);
 let cache = null;   // one fetch per page load; a new file means a refresh
 function load() {
   const skip = DEMO ? ["budget_transactions", "budget_notes"] : [];
-  cache ??= Promise.all(Object.keys(KEYS).map((t) => skip.includes(t) ? [] : rows(t))).then(([load, budgets, access, lines, txns, notes, campus]) => {
-    const d = { load: load[0] ?? null, budgets, access, lines, txns, notes, campus };
+  cache ??= Promise.all(Object.keys(KEYS).map((t) => skip.includes(t) ? [] : rows(t))).then(([load, budgets, access, lines, txns, notes, campus, fixed]) => {
+    const d = { load: load[0] ?? null, budgets, access, lines, txns, notes, campus, fixed };
     return DEMO && d.load ? demoData(d) : d;
   });
   cache.catch(() => { cache = null; });
@@ -113,7 +116,13 @@ function demoData(d) {
     const received = monthly.map((v, m) => m < n ? Math.round(v * pick([0.85, 0.9, 0.95, 1, 1.05, 1.1], `${key}|${m}`) / 1000) * 1000 : 0);
     return { ...r, annual, monthly, received, note: null };
   });
-  return { ...d, lines, txns, notes: [], campus };
+  const fixed = (d.fixed ?? []).map((r) => {
+    const annual = r.bucket === "payroll" ? 2400000 : pick([12000, 24000, 48000, 96000], `${r.location_code}|${r.category}`);
+    const monthly = Array(12).fill(annual / 12);
+    const actual = monthly.map((v, m) => m < n ? Math.round(v * pick([0.85, 0.95, 1, 1.05, 1.1], `${r.category}|${m}`) / 100) * 100 : 0);
+    return { ...r, annual, monthly, actual, note: null };
+  });
+  return { ...d, lines, txns, notes: [], campus, fixed };
 }
 
 /* ---------- sample budgets for anyone (demo only) ---------- */
@@ -575,17 +584,38 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
   // Ryan and Chris (Dec 1): "Spent so far" covers everything they see, split
   // into four buckets under the big bar. Area operating = the campus cards
   // below; Central operating = Central Services and Online. Payroll and
-  // occupancy aren't in Finance's export yet, so they say so.
+  // occupancy come from Finance's Fixed_Costs sheet (budget_fixed_costs).
   const pRest = progressFor(restricted.map((b) => b.budget_id), d);
-  const pSum = { spent: pAll.spent + pRest.spent, planned: pAll.planned + pRest.planned, budget: pAll.budget + pRest.budget, label: pAll.label };
+  // Payroll and occupancy: plan and actuals through the closed month, like the
+  // budgets. null when Finance's export has no rows (or this viewer sees none).
+  const fixedRows = (k) => (d.fixed ?? []).filter((r) => r.bucket === k);
+  const nIn = monthsIn(d.load);
+  const fixedFor = (list) => !list.length ? null : {
+    budget: sum(list, (r) => Number(r.annual)),
+    planned: sum(list, (r) => r.monthly.slice(0, nIn).reduce((t, v) => t + Number(v), 0)),
+    spent: sum(list, (r) => r.actual.slice(0, nIn).reduce((t, v) => t + Number(v), 0)),
+  };
+  const pPay = fixedFor(fixedRows("payroll"));
+  const pOcc = fixedFor(fixedRows("occupancy"));
+  const parts = [pAll, pRest, pPay, pOcc].filter(Boolean);
+  const pSum = { spent: sum(parts, (p) => p.spent), planned: sum(parts, (p) => p.planned), budget: sum(parts, (p) => p.budget), label: pAll.label };
+  // Occupancy by campus and category, under its bar (Ryan wanted the detail).
+  const occDetail = () => {
+    const list = fixedRows("occupancy").slice().sort((a, b) => a.location_code.localeCompare(b.location_code) || a.category.localeCompare(b.category));
+    return `<details class="bg-occ"><summary>${esc(L.occupancyDetail)}</summary><ul>${list.map((r) => {
+      const f = fixedFor([r]);
+      return `<li><b>${esc(r.location_name)} · ${esc(r.category)}</b><span>${esc(spendLine(f))}</span></li>`;
+    }).join("")}</ul></details>`;
+  };
   const bucket = (name, p) => p && p.budget > 0
     ? labeledBar(name, p.spent, p.planned, p.budget, spendLine(p), true)
     : `<div class="bg-lbar"><span class="bg-lbar-k">${esc(name)}</span><small class="bg-lbar-none">${esc(L.bucketNotLoaded)}</small></div>`;
   const buckets = `<div class="bg-buckets">
       ${bucket(L.buckets.area, pAll)}
       ${bucket(L.buckets.central, pRest)}
-      ${bucket(L.buckets.payroll, null)}
-      ${bucket(L.buckets.occupancy, null)}
+      ${pPay || L.bucketsPending ? bucket(L.buckets.payroll, pPay) : ""}
+      ${pOcc || L.bucketsPending ? bucket(L.buckets.occupancy, pOcc) : ""}
+      ${pOcc ? occDetail() : ""}
     </div>`;
   const top = many && counted.length ? `<section class="dcard bg-summary"><div class="dcard-h"><h2>${esc(L.allCornerstone)}</h2></div>
       <div class="bg-bigs">

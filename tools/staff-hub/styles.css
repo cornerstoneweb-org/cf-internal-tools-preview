@@ -1329,3 +1329,12 @@ body.is-viewing-as .preview-badge { bottom: 78px; }
   .bg-c-months { font-size: .84rem; }
   .bg-c-months th, .bg-c-months td { padding: 7px 4px; }
 }
+
+/* Occupancy by campus and category (Dec 1), under the bucket bars. */
+.bg-occ { margin-left: 128px; font-size: .8rem; }
+.bg-occ summary { cursor: pointer; color: var(--teal-d); font-weight: 600; }
+.bg-occ ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.bg-occ li { display: grid; gap: 1px; }
+.bg-occ li b { font-weight: 600; color: var(--slate); }
+.bg-occ li span { color: var(--faint); }
+@media (max-width: 760px) { .bg-occ { margin-left: 0; } }
