@@ -60,9 +60,9 @@ export function demoRequests(now = Date.now()) {
       ],
     },
     {
-      id: 2015, type: "network", campus: "central", location: "Central office, conference room",
-      title: "Wi-Fi drops in the conference room",
-      summary: "Laptops lose Wi-Fi in the back half of the conference room.",
+      id: 2015, type: "network", campus: "walnut-creek", location: "Youth room",
+      title: "Wi-Fi drops in the youth room",
+      summary: "Phones and laptops lose Wi-Fi in the back half of the youth room.",
       details: "",
       priority: "normal", status: "new", assignee: null,
       requester: { id: "r3", name: "Grace L." }, createdAt: at(9 * D),

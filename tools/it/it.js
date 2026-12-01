@@ -30,7 +30,7 @@ const DEMO = CONFIG.demo === true
   || new URLSearchParams(location.search).has("demo");
 
 const L = CONFIG.labels;
-const STORE = "cf-it-demo-v2";   // v2: Brentwood, Livermore, Central Services
+const STORE = "cf-it-demo-v3";   // v3: adds Walnut Creek
 const VIEWER = "cf-it-viewer";
 const BASE = "#/it";
 
