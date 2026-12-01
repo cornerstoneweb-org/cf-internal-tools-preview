@@ -32,7 +32,9 @@ export const CONFIG = {
   // button opens a 1:1 Teams chat with this person, prefilled with the
   // request number. email is Joe's work sign-in. Left blank, the button
   // just opens Teams.
-  teamsContact: { name: "Joe", email: "" },
+  // The email is looked up from the facilities team in the database at run
+  // time (facilities.js contactEmail), so it stays out of this public file.
+  teamsContact: { name: "Joe", email: "", firstNames: ["joe", "joseph"] },
 
   // Campuses come from config/site.config.js. Facilities covers Brentwood,
   // Livermore and Walnut Creek only (Ryan, 2026-11-30); Hayward, San Ramon

@@ -116,10 +116,10 @@ const team = () => DEMO ? CONFIG.team
   : [...state.team, CONFIG.team.find((t) => t.id === "vendor")].filter(Boolean);
 const isTeam = (v = state.viewer) => v !== "vendor" && team().some((t) => t.id === v);
 // The facilities lead (Joe) is the Teams contact; he doesn't need "Message Joe".
-const isLead = (v = state.viewer) => {
-  const first = String(CONFIG.teamsContact?.name ?? "").toLowerCase();
-  return Boolean(first) && String(team().find((t) => t.id === v)?.name ?? "").toLowerCase().split(" ")[0] === first;
-};
+// First names the contact might appear under in the directory (Joe/Joseph).
+const contactNames = () => (CONFIG.teamsContact?.firstNames ?? [CONFIG.teamsContact?.name ?? ""]).map((n) => String(n).toLowerCase());
+const isContact = (t) => contactNames().includes(String(t?.name ?? "").toLowerCase().split(" ")[0]);
+const isLead = (v = state.viewer) => isContact(team().find((t) => t.id === v));
 const isRyan = (v = state.viewer) => v === "ryan";
 const seesAll = (v = state.viewer) => v !== "staff";
 
@@ -664,11 +664,20 @@ function timelineHTML(r) {
 }
 
 // Opens a 1:1 Teams chat with the facilities contact, prefilled with the request.
-function teamsChatUrl(r) {
+// The contact's work email comes from the facilities team list in the
+// database (facilities_team()), matched by first name, so no staff email
+// sits in this public repo. CONFIG.teamsContact.email can override it.
+function contactEmail() {
   const c = CONFIG.teamsContact ?? {};
-  if (!c.email) return "https://teams.microsoft.com/";
+  if (c.email) return c.email;
+  const m = team().find((t) => String(t.id).includes("@") && isContact(t));
+  return m?.id ?? "";
+}
+function teamsChatUrl(r) {
+  const email = contactEmail();
+  if (!email) return "https://teams.microsoft.com/";
   const msg = encodeURIComponent(L.msgPrefill(r.id, r.title));
-  return `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(c.email)}&message=${msg}`;
+  return `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(email)}&message=${msg}`;
 }
 
 function messageHTML(r) {
