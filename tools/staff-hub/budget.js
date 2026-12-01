@@ -273,6 +273,13 @@ function progressFor(ids, d, to = monthsIn(d.load) - 1) {
 const head = (sub) => `<div class="page-head has-accent" style="--sec:var(--sec-guides)">
     <div><h1 class="page-title">${esc(L.title)}</h1>${sub ? `<p class="page-sub">${esc(sub)}</p>` : ""}</div>
   </div>`;
+// Finance's "how current" note (config.js, howCurrent). Off when null.
+const howCurrent = () => {
+  const n = L.howCurrent;
+  if (!n) return "";
+  return `<aside class="bg-current" role="note"><b>${esc(n.title)}</b>
+    <ul>${(n.lines || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></aside>`;
+};
 const stat = (k, v, note, cls = "") => `<div class="bg-stat ${cls}"><span>${esc(k)}</span><b>${esc(v)}</b>${note ? `<small>${esc(note)}</small>` : ""}</div>`;
 
 // One bar: its full length is the year's spending budget. If spending passes
@@ -467,6 +474,7 @@ function detail(budget, d, period, multi) {
   const option = (m, on) => `<option value="${m.i}"${on ? " selected" : ""}>${esc(m.label)}</option>`;
   return `${multi ? `<a class="back-link" href="#/budget">← ${esc(L.back)}</a>` : ""}
     ${head(L.through(budget.budget_name, LONG.format(dateOf(d.load.through_date))))}
+    ${howCurrent()}
     <section class="dcard bg-summary">
       <div class="bg-stats">
         ${stat(L.remaining, money(t.remaining), L.remainingNote, t.remaining < 0 ? "is-over" : "is-main")}
@@ -596,6 +604,7 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
     ${restrictedPlaces.map(([code, name]) => campCard(code, name, restricted, otherCampus)).join("")}` : "";
 
   return `${head(L.throughAll(LONG.format(dateOf(d.load.through_date))))}
+    ${howCurrent()}
     ${many ? "" : campusIncome(campus, d)}${top}${camps}${apart}`;
   // Church-wide (many campuses): no Campus income card, since each campus card
   // carries its own giving bar. One campus: the earlier layout, unchanged.

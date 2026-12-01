@@ -1073,6 +1073,10 @@ body.is-viewing-as .main { padding-bottom: 76px; }
 .bg-t-amt { font-variant-numeric: tabular-nums; }
 .bg-none { margin: 0 0 10px; padding: 0 24px; font-size: .86rem; color: var(--faint); }
 .bg-hint { margin: 12px 0 0; font-size: .8rem; color: var(--faint); }
+.bg-current { margin: 0 0 16px; padding: 14px 18px; border-radius: 16px; background: var(--teal-wash); color: var(--ink); font-size: .88rem; line-height: 1.45; }
+.bg-current b { display: block; font-weight: 600; }
+.bg-current ul { margin: 4px 0 0; padding-left: 18px; }
+.bg-current li + li { margin-top: 2px; }
 .bg-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--orange-wash); font-size: .88rem; line-height: 1.4; color: var(--ink); }
 .bg-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px; border-top: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; }
 .bg-list a:first-child { border-top: 0; }

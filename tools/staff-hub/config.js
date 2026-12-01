@@ -159,6 +159,16 @@ export const CONFIG = {
     // The Budget page (budget.js). Numbers come from Finance; this is only copy.
     budget: {
       title: "Budget",
+      // "How current" note at the top of every budget page. Edit the title and
+      // lines each month, or set howCurrent: null to turn it off.
+      howCurrent: {
+        title: "November isn't final yet",
+        lines: [
+          "Books are closed and reconciled through October 31.",
+          "November is still being entered. Online giving is current, cash and check giving is posted through November 8, and card (Ramp) expenses through November 10.",
+          "November numbers will go up as we finish closing the month.",
+        ],
+      },
       loading: "Loading your budget…",
       noneTitle: "You don't have a budget assigned",
       noneBody: "If you think this is a mistake, talk to your supervisor or Ryan.",
