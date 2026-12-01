@@ -1234,6 +1234,11 @@ body.is-viewing-as .main { padding-bottom: 76px; }
 .bg-big .bg-bar { margin-top: 22px; }
 .bg-big small { margin-top: 6px; font-size: .78rem; color: var(--faint); }
 @media (max-width: 760px) { .bg-bigs { grid-template-columns: minmax(0, 1fr); } }
+/* Ryan and Chris (Dec 1): the four "Spent so far" buckets under the big bar. */
+.bg-bigs { align-items: start; }
+.bg-buckets { display: grid; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.bg-buckets .bg-lbar { grid-template-columns: 118px minmax(0, 1fr); }
+.bg-buckets .bg-lbar-none { grid-column: 2; font-style: italic; }
 
 /* Demo pill (Nov 10): centered at the bottom and a bit bigger. It sits above
    the "Viewing as" bar when that is showing. */

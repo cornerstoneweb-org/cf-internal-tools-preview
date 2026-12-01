@@ -558,10 +558,27 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
         ${includes ? `<small class="bg-big-inc">${esc(includes)}</small>` : ""}
       </div>`;
   };
+  // Ryan and Chris (Dec 1): "Spent so far" covers everything they see, split
+  // into four buckets under the big bar. Area operating = the campus cards
+  // below; Central operating = Central Services and Online. Payroll and
+  // occupancy aren't in Finance's export yet, so they say so.
+  const pRest = progressFor(restricted.map((b) => b.budget_id), d);
+  const pSum = { spent: pAll.spent + pRest.spent, planned: pAll.planned + pRest.planned, budget: pAll.budget + pRest.budget, label: pAll.label };
+  const bucket = (name, p) => p && p.budget > 0
+    ? labeledBar(name, p.spent, p.planned, p.budget, spendLine(p), true)
+    : `<div class="bg-lbar"><span class="bg-lbar-k">${esc(name)}</span><small class="bg-lbar-none">${esc(L.bucketNotLoaded)}</small></div>`;
+  const buckets = `<div class="bg-buckets">
+      ${bucket(L.buckets.area, pAll)}
+      ${bucket(L.buckets.central, pRest)}
+      ${bucket(L.buckets.payroll, null)}
+      ${bucket(L.buckets.occupancy, null)}
+    </div>`;
   const top = many && counted.length ? `<section class="dcard bg-summary"><div class="dcard-h"><h2>${esc(L.allCornerstone)}</h2></div>
       <div class="bg-bigs">
         ${campus.length ? big(L.giving, give.got, give.plan, give.annual, true, L.bigGiveNote(give.label, money(give.annual)), "", give.tick) : ""}
-        ${big(L.spending, pAll.spent, pAll.planned, pAll.budget, false, L.bigSpendNote(pAll.label, money(pAll.budget)), L.spendIncludes, pAll.label)}
+        ${churchWide
+          ? `<div>${big(L.spending, pSum.spent, pSum.planned, pSum.budget, false, L.bigSpendNote(pSum.label, money(pSum.budget)), "", pSum.label)}${buckets}</div>`
+          : big(L.spending, pAll.spent, pAll.planned, pAll.budget, false, L.bigSpendNote(pAll.label, money(pAll.budget)), L.spendIncludes, pAll.label)}
       </div></section>`
     : counted.length ? `<section class="dcard bg-summary"><div class="dcard-h"><h2>${esc(many ? L.allCampuses : L.myMinistries)}</h2></div>
       <div class="bg-stats">
