@@ -2,33 +2,38 @@
 //
 // Posts a card to the Facilities channel in Teams when a new facilities
 // request is saved (Ryan, 2026-11-30: new requests only, Urgent marked red).
-// Called by a Supabase Database Webhook on INSERT into public.facility_requests
-// (type "Supabase Edge Functions", so Supabase signs the call).
+//
+// How it's called: a database trigger (migration 0019) sends {"id": <new
+// request id>} with pg_net right after the insert. The function does not
+// trust anything else in the call. It reads the request itself with the
+// service role, and only posts if the request exists, is less than 10
+// minutes old, and hasn't been posted before (it claims teams_notified_at
+// first, so a request is never posted twice). That is why it can run
+// without a sign-in token: a stranger calling it can't post anything that
+// isn't a real, brand-new request.
 //
 // The Teams address lives ONLY in the function secret
 // TEAMS_FACILITIES_WEBHOOK_URL. Never in this repo, chat or files.
-// The card carries no photos and only a short snippet of the details.
+// The card carries no photos and only a short snippet of the request.
+
+import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const SITE = "https://staff.cornerstoneweb.org/tools/staff-hub/";
 const CAMPUS: Record<string, string> = {
   brentwood: "Brentwood", livermore: "Livermore", "walnut-creek": "Walnut Creek",
-  hayward: "Hayward", "san-ramon-valley": "San Ramon Valley",
 };
-const PRIORITY: Record<string, string> = {
-  urgent: "Urgent", high: "High", normal: "Normal", low: "Low",
-};
+const PRIORITY: Record<string, string> = { urgent: "Urgent", high: "High", normal: "Normal", low: "Low" };
 
 type Row = {
-  id: number; title: string; summary: string | null; campus: string; location: string; details: string | null;
-  priority: string; requester_name: string | null; requester_email: string | null;
+  id: number; title: string; summary: string | null; campus: string; location: string;
+  details: string | null; priority: string; requester_name: string | null; requester_email: string | null;
 };
 
 function card(r: Row) {
-  const urgent = r.priority === "urgent";
   const snippet = (r.summary || r.details || "").replace(/\s+/g, " ").trim();
   const short = snippet.length > 150 ? snippet.slice(0, 147) + "..." : snippet;
   const body: unknown[] = [];
-  if (urgent) {
+  if (r.priority === "urgent") {
     body.push({
       type: "Container", style: "attention", bleed: true,
       items: [{ type: "TextBlock", text: "URGENT: reach out to the requester today", weight: "Bolder", wrap: true }],
@@ -37,16 +42,16 @@ function card(r: Row) {
   body.push(
     { type: "TextBlock", text: `New facilities request #${r.id}`, size: "Small", isSubtle: true, wrap: true },
     { type: "TextBlock", text: r.title, size: "Large", weight: "Bolder", wrap: true },
-    {
-      type: "FactSet", facts: [
-        { title: "Campus", value: CAMPUS[r.campus] ?? r.campus },
-        { title: "Where", value: r.location },
-        { title: "Priority", value: PRIORITY[r.priority] ?? r.priority },
-        { title: "From", value: r.requester_name ?? r.requester_email ?? "" },
-      ],
-    },
   );
   if (short) body.push({ type: "TextBlock", text: short, wrap: true });
+  body.push({
+    type: "FactSet", facts: [
+      { title: "Campus", value: CAMPUS[r.campus] ?? r.campus },
+      { title: "Where", value: r.location },
+      { title: "Priority", value: PRIORITY[r.priority] ?? r.priority },
+      { title: "From", value: r.requester_name ?? r.requester_email ?? "" },
+    ],
+  });
   return {
     type: "message",
     attachments: [{
@@ -65,21 +70,32 @@ Deno.serve(async (req) => {
   const hook = Deno.env.get("TEAMS_FACILITIES_WEBHOOK_URL");
   if (!hook) return new Response("Not configured", { status: 500 });
 
-  let payload: { type?: string; table?: string; schema?: string; record?: Row };
-  try { payload = await req.json(); } catch { return new Response("Bad request", { status: 400 }); }
+  let id: number;
+  try { id = Number((await req.json()).id); } catch { return new Response("Bad request", { status: 400 }); }
+  if (!Number.isInteger(id) || id <= 0) return new Response("Ignored", { status: 200 });
 
-  // Only new rows in public.facility_requests. Anything else is ignored.
-  if (payload.type !== "INSERT" || payload.schema !== "public" || payload.table !== "facility_requests" || !payload.record?.id) {
-    return new Response("Ignored", { status: 200 });
-  }
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+
+  // Claim it: only a request that is new (under 10 minutes) and not yet posted.
+  const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const { data, error } = await db.from("facility_requests")
+    .update({ teams_notified_at: new Date().toISOString() })
+    .eq("id", id).is("teams_notified_at", null).gte("created_at", since)
+    .select("id, title, summary, campus, location, details, priority, requester_name, requester_email");
+  if (error) { console.error("claim failed", error.message); return new Response("Error", { status: 500 }); }
+  if (!data?.length) return new Response("Ignored", { status: 200 });
 
   const res = await fetch(hook, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(card(payload.record)),
+    body: JSON.stringify(card(data[0] as Row)),
   });
   if (!res.ok) {
     console.error("Teams post failed", res.status);
+    // Let a later retry try again.
+    await db.from("facility_requests").update({ teams_notified_at: null }).eq("id", id);
     return new Response("Teams post failed", { status: 502 });
   }
   return new Response("Posted", { status: 200 });
