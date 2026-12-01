@@ -92,10 +92,20 @@ const state = {
   failed: false,    // real mode: the load failed
   team: [],         // real mode: the IT team from the database (id = work email)
   busy: false,      // real mode: a save is in flight
+  viewAsEmail: undefined,   // real mode: who the admin is viewing as when the data was loaded
 };
 
 let mountEl = null;
 let ctx = { userName: "", toast: () => {} };
+
+// "View as" (Dec 1): the page shows what that person would see, but
+// nothing is saved while an admin is viewing as someone else.
+const viewingAs = () => !DEMO && Boolean(ctx.viewAsEmail);
+function noSave() {
+  if (!viewingAs()) return false;
+  ctx.toast(L.viewAsNoSave);
+  return true;
+}
 
 function save() {
   if (!DEMO) return;   // real changes are saved as they happen (store.js)
@@ -597,7 +607,7 @@ function submitForm(form) {
 // Real mode: save to Supabase, add any photos, then open the request with
 // the drop-down confirmation.
 async function submitReal(form, fields) {
-  if (state.busy) return;
+  if (state.busy || noSave()) return;
   state.busy = true;
   const btn = form.querySelector('button[type="submit"]');
   if (btn) { btn.disabled = true; btn.textContent = L.sending; }
@@ -621,7 +631,7 @@ async function submitReal(form, fields) {
 // Real mode: one change from the Manage panel, then a fresh read so the page
 // shows exactly what the database now holds (including its History rows).
 async function saveReal(r, changes) {
-  if (state.busy) return;
+  if (state.busy || noSave()) return;
   state.busy = true;
   try {
     await store.updateRequest(r.id, changes);
@@ -641,7 +651,7 @@ async function saveReal(r, changes) {
 // Saves an edit, then goes back to the request.
 async function saveEdit(r, changes) {
   if (!DEMO) {
-    if (state.busy) return;
+    if (state.busy || noSave()) return;
     state.busy = true;
     try {
       await store.updateRequest(r.id, { ...changes, summary: changes.summary || null, details: changes.details || null });
@@ -921,7 +931,7 @@ function wire() {
         if (!confirm(L.noteDeleteConfirm)) break;
         const key = t.dataset.note;
         if (!DEMO) {
-          if (state.busy) break;
+          if (state.busy || noSave()) break;
           state.busy = true;
           store.deleteNote(Number(key))
             .then(async () => { const photos = r.photos; await reload(); const f = state.requests.find((x) => x.id === r.id); if (f && photos) f.photos = photos; ctx.toast(L.noteDeleted); })
@@ -941,7 +951,7 @@ function wire() {
         if (!r || !body) { box?.focus(); break; }
         const isPrivate = mountEl.querySelector('input[name="fx-note-who"]:checked')?.value !== "public";
         if (!DEMO) {
-          if (state.busy) break;
+          if (state.busy || noSave()) break;
           state.busy = true;
           store.addNote(r.id, body, isPrivate)
             .then(async () => { const photos = r.photos; await reload(); const f = state.requests.find((x) => x.id === r.id); if (f && photos) f.photos = photos; ctx.toast(isPrivate ? L.noteSavedPrivate : L.noteSavedPublic); })
@@ -1107,7 +1117,12 @@ async function loadReal() {
   try {
     const who = await store.whoAmI();
     state.team = who.team;
-    state.viewer = who.roles.includes("admin") ? "ryan"
+    // Viewing as someone (Dec 1): their role, not the admin's. Only the IT
+    // team gets the queue; everyone else sees their own requests.
+    const va = viewingAs() ? ctx.viewAsEmail.toLowerCase() : null;
+    store.setViewAs(va);
+    state.viewer = va ? (who.team.some((t) => t.id === va) ? va : "staff")
+      : who.roles.includes("admin") ? "ryan"
       : who.roles.includes("it") && who.team.some((t) => t.id === who.email) ? who.email : "staff";
     state.filters.who = isTeam() && !isLead() ? state.viewer : "all";
     await reload();
@@ -1126,6 +1141,12 @@ export function mountIT(el, context = {}) {
   }
   if (!DEMO) {
     wire();
+    const va = context.viewAsEmail ?? null;
+    if (va !== state.viewAsEmail) {   // started or stopped viewing as someone
+      state.viewAsEmail = va;
+      state.ready = false;
+      state.filters.who = "all";
+    }
     if (!state.ready && !state.loading) { state.loading = true; loadReal().finally(() => { state.loading = false; }); }
     render();
     return;

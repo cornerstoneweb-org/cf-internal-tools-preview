@@ -1377,7 +1377,9 @@ function route() {
     renderNav("requests");
     $("search").placeholder = CONFIG.labels.searchPlaceholder;
     const me = viewingAs ?? STAFF.find((p) => p.email.toLowerCase() === signedInEmail.toLowerCase());
-    mountIT($("view"), { userName: firstName, toast, followHub: true, homeCampusCode: me?.campus_code ?? null });
+    // viewAsEmail: the IT page shows that person's view and saves nothing.
+    mountIT($("view"), { userName: firstName, toast, followHub: true, homeCampusCode: me?.campus_code ?? null,
+                         viewAsEmail: viewingAs?.email ?? null });
     return;
   }
 
