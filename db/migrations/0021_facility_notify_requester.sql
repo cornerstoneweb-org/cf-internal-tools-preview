@@ -3,7 +3,7 @@
 -- facilities-notify-requester Edge Function with just the request id.
 -- requester_notified_status records the last status announced, so each one
 -- is sent once. Only the function (service role) can set it.
--- Applied 2026-11-30 via the MCP connector (Ryan asked for it).
+-- NOT YET APPLIED: apply after the person Workflow and its secret exist.
 
 alter table public.facility_requests add column requester_notified_status text;
 
