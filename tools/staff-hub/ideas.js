@@ -1,6 +1,7 @@
 // The Ideas board (Ryan, 2026-11-30): staff share ideas for the Staff Hub and
 // vote them up or down; Ryan (admin) sets each idea's status and can hide one.
-// Ideas are anonymous (no names). Each person has one vote per idea, up or
+// Ideas show no names and no dates (who shared it is stored, private to
+// admin in Supabase). Each person has one vote per idea, up or
 // down, which they can change or take back as often as they like.
 //
 // Who sees and changes what is decided by RLS (db/migrations/0024_ideas.sql),
@@ -19,7 +20,6 @@ const DEMO = PREVIEW_HOSTS.includes(location.hostname) || new URLSearchParams(lo
 const DEMO_KEY = "cf-ideas-demo-v1";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 // Order on the page: what's being built, what's planned, the open ideas by
 // votes, then finished and "not now" folded away.
@@ -148,7 +148,6 @@ function card(i) {
         <div class="idea-top"><b>${esc(i.title)}</b><span class="idea-pill idea-${esc(i.status)}">${esc(statusLabel(i.status))}</span>
           ${i.hidden ? `<span class="idea-pill idea-hidden">${esc(L.hiddenTag)}</span>` : ""}</div>
         ${i.details ? `<p>${esc(i.details)}</p>` : ""}
-        <small>${esc(L.byline(DAY.format(new Date(i.created_at))))}</small>
         ${admin}
       </div>
     </li>`;
