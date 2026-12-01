@@ -44,6 +44,7 @@ const IC = {
   plus:   svg('<path d="M12 5v14M5 12h14"/>'),
   back:   svg('<path d="m15 6-6 6 6 6"/>'),
   check:  svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  archive: svg('<rect x="3" y="4" width="18" height="4" rx="1.5"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>'),
   pencil: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
   camera: svg('<rect x="3" y="7" width="18" height="13" rx="2.5"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7 10 4.5h4L15.5 7"/>'),
   x:      svg('<path d="M6 6l12 12M18 6 6 18"/>'),
@@ -104,7 +105,11 @@ const statusOf = (id) => CONFIG.statuses.find((s) => s.id === id) ?? CONFIG.stat
 const priOf = (id) => CONFIG.priorities.find((p) => p.id === id) ?? CONFIG.priorities.find((p) => p.id === "normal");
 const typeOf = (id) => CONFIG.types.find((t) => t.id === id) ?? CONFIG.types[0];
 const PRI_RANK = { urgent: 0, high: 1, normal: 2, low: 3 };
-const isOpen = (r) => r.status !== "done";
+// Archived (Ryan, Nov 30) = no longer needed. It's kept on record but is
+// neither open nor done.
+const isArchived = (r) => Boolean(r.archivedAt);
+const isOpen = (r) => r.status !== "done" && !isArchived(r);
+const isDone = (r) => r.status === "done" && !isArchived(r);
 // Who can be assigned work: the demo's made-up team, or the real facilities
 // team from the database plus "Vendor".
 const team = () => DEMO ? CONFIG.team
@@ -162,6 +167,13 @@ function visible(r) {
 const canEdit = (r) => (r.requester.id === "me" && isOpen(r)) || isTeam() || isRyan();
 const editLink = (r, cls = "") => canEdit(r)
   ? `<a class="btn btn-ghost btn-small fx-edit${cls}" href="${BASE}/edit/${r.id}" aria-label="${esc(L.editAria(r.id, r.title))}">${IC.pencil}<span>${esc(L.edit)}</span></a>` : "";
+// Archive: the person who sent it (while it isn't done) and the team and
+// admin (any time). The same people can bring it back.
+const canArchive = (r) => isTeam() || isRyan() || (r.requester.id === "me" && r.status !== "done");
+const archiveButton = (r) => !canArchive(r) ? ""
+  : isArchived(r)
+    ? `<button type="button" class="btn btn-ghost btn-small fx-edit" data-act="unarchive">${IC.archive}<span>${esc(L.restore)}</span></button>`
+    : `<button type="button" class="btn btn-ghost btn-small fx-edit" data-act="archive">${IC.archive}<span>${esc(L.archive)}</span></button>`;
 const approvalsOn = () => CONFIG.features?.approvals === true;
 const pendingApprovals = () => !approvalsOn() ? [] : state.requests.filter((r) => r.approval?.state === "pending");
 
@@ -236,9 +248,9 @@ function rowHTML(r) {
       <span class="fx-type" title="${esc(typeOf(r.type).label)}">${IC[typeOf(r.type).icon]}</span>
       <span class="fx-row-main">
         <span class="fx-row-top"><span class="fx-id">#${r.id}</span><b>${esc(r.title)}</b>${photo}</span>
-        <span class="fx-row-sub">${esc(campusName(r.campus))} · ${esc(r.location)}${who} · ${esc(isOpen(r) ? ago(r.createdAt) : L.doneOn(DAY.format(new Date(doneAt(r)))))}</span>
+        <span class="fx-row-sub">${esc(campusName(r.campus))} · ${esc(r.location)}${who} · ${esc(isArchived(r) ? L.archivedOn(DAY.format(new Date(r.archivedAt))) : isOpen(r) ? ago(r.createdAt) : L.doneOn(DAY.format(new Date(doneAt(r)))))}</span>
       </span>
-      <span class="fx-row-side">${approvalTag(r)}${assignee}${statusPill(r)}</span>
+      <span class="fx-row-side">${approvalTag(r)}${assignee}${isArchived(r) ? `<span class="fx-pill fx-st-archived">${esc(L.archivedPill)}</span>` : statusPill(r)}</span>
     </a>${isOpen(r) ? editLink(r) : ""}</div>`;
 }
 
@@ -278,7 +290,8 @@ function mineView() {
     && (f.minePriority === "all" || r.priority === f.minePriority);
   const open = sortRequests(mine.filter((r) => isOpen(r) && match(r)
     && (f.mineStatus === "open" || r.status === f.mineStatus)));
-  const done = sortRequests(mine.filter((r) => !isOpen(r) && match(r)));
+  const done = sortRequests(mine.filter((r) => isDone(r) && match(r)));
+  const archived = sortRequests(mine.filter((r) => isArchived(r) && match(r)));
   const statusOpts = [{ id: "open", label: L.filterAllOpen },
     ...CONFIG.statuses.filter((s) => s.id !== "done").map((s) => ({ id: s.id, label: s.label }))];
   const filtersOn = f.mineCampus !== "all" || f.minePriority !== "all" || f.mineStatus !== "open";
@@ -289,14 +302,20 @@ function mineView() {
     ${done.length ? `<details class="fx-done">
         <summary><span>${esc(L.completed)}</span><span class="fx-count">${done.length}</span></summary>
         <div class="fx-list">${done.map(rowHTML).join("")}</div>
+      </details>` : ""}
+    ${archived.length ? `<details class="fx-done fx-archived">
+        <summary><span>${esc(L.archivedHead)}</span><span class="fx-count">${archived.length}</span></summary>
+        <div class="fx-list">${archived.map(rowHTML).join("")}</div>
       </details>` : ""}`;
 }
 
 function filtered() {
   const f = state.filters;
   return sortRequests(state.requests.filter((r) => {
+    if (f.status === "archived") { if (!isArchived(r)) return false; }
+    else if (isArchived(r)) return false;
     if (f.status === "open" && !isOpen(r)) return false;
-    if (f.status !== "open" && f.status !== "all" && r.status !== f.status) return false;
+    if (!["open", "all", "archived"].includes(f.status) && r.status !== f.status) return false;
     if (f.who === "none" && r.assignee) return false;
     if (f.who !== "all" && f.who !== "none" && r.assignee !== f.who) return false;
     if (f.campus !== "all" && r.campus !== f.campus) return false;
@@ -334,10 +353,13 @@ function queueView() {
   const f = state.filters;
   // Nov 30 (Ryan): status as tabs with counts, Done off to the right; who
   // it's assigned to is one dropdown whose options carry their open counts.
-  const nStatus = (id) => id === "open" ? open.length : all.filter((r) => r.status === id).length;
+  const nStatus = (id) => id === "open" ? open.length
+    : id === "archived" ? all.filter(isArchived).length
+    : all.filter((r) => !isArchived(r) && r.status === id).length;
   const tabs = [{ id: "open", label: L.filterAllOpen }, ...CONFIG.statuses.filter((s) => s.id !== "done")]
     .map((s) => tabHTML(s.id, s.label, nStatus(s.id), f.status)).join("")
-    + `<span class="fx-stabs-gap"></span>${tabHTML("done", statusOf("done").label, nStatus("done"), f.status)}`;
+    + `<span class="fx-stabs-gap"></span>${tabHTML("done", statusOf("done").label, nStatus("done"), f.status)}`
+    + tabHTML("archived", L.archivedHead, nStatus("archived"), f.status);
   const nWho = (id) => open.filter((r) => id === "all" || (id === "none" ? !r.assignee : r.assignee === id)).length;
   const people = [...team()].sort((a, b) => Number(b.id === state.viewer) - Number(a.id === state.viewer));
   const whoOpts = [{ id: "all", label: L.filterAnyone },
@@ -750,7 +772,8 @@ function detailView(id) {
     <div class="fx-detail${manage ? "" : " is-solo"}" data-id="${r.id}">
       <div class="fx-detail-main">
         <div class="fx-dmeta"><span class="fx-id">#${r.id}</span><span class="fx-dtype">${IC[t.icon]}${esc(t.label)}</span>${statusPill(r)}${priPill(r)}</div>
-        <div class="fx-dtitle-row"><h1 class="fx-dtitle">${esc(r.title)}</h1>${editLink(r)}</div>
+        <div class="fx-dtitle-row"><h1 class="fx-dtitle">${esc(r.title)}</h1><span class="fx-dtitle-acts">${editLink(r)}${archiveButton(r)}</span></div>
+        ${isArchived(r) ? `<p class="fx-banner fx-archived-banner">${IC.archive}<span>${esc(L.archivedBanner(DAY.format(new Date(r.archivedAt)), r.archivedBy || ""))}</span></p>` : ""}
         ${approvalBanner(r)}
         <dl class="fx-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
         ${r.summary ? `<p class="fx-summary">${esc(r.summary)}</p>` : ""}
@@ -869,6 +892,18 @@ function wire() {
         }
         log(r, body, { note: true, internal: isPrivate });
         save(); ctx.toast(isPrivate ? L.noteSavedPrivate : L.noteSavedPublic); render();
+        break;
+      }
+      case "archive":
+      case "unarchive": {
+        if (!r) break;
+        const on = t.dataset.act === "archive";
+        if (on && !confirm(L.archiveConfirm)) break;
+        if (!DEMO) { saveReal(r, { archived_at: on ? new Date().toISOString() : null }); break; }
+        r.archivedAt = on ? new Date().toISOString() : null;
+        r.archivedBy = on ? (nameOf(actor(), r)) : "";
+        log(r, on ? "Archived" : "Restored from archive");
+        save(); ctx.toast(on ? L.archivedToast : L.restoredToast); render();
         break;
       }
       case "sent-close": {

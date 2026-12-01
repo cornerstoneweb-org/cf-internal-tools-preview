@@ -17,6 +17,7 @@ const quote = (s) => `“${String(s ?? "").slice(0, 120)}”`;
 export function changeText(field, from, to, nameOf = (x) => x) {
   if (field === "details") return "Detailed description updated";
   if (field === "summary") return "Summary updated";
+  if (field === "archived") return to ? "Archived" : "Restored from archive";
   if (field === "assign") {
     const a = from ? nameOf(from) : null, b = to ? nameOf(to) : null;
     if (!b) return a ? `Unassigned (was ${a})` : "Unassigned";

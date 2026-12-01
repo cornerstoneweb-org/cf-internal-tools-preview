@@ -320,3 +320,10 @@
 .fx-summary { font-size: 1.05rem; color: var(--ink); line-height: 1.5; margin: 0 0 var(--space-2); }
 .fx-sent-pri { color: var(--ink); font-weight: 700; }
 .fx-sent.is-urgent .fx-sent-pri { color: #A3360A; }
+
+/* ---------- archive (Nov 30) ---------- */
+.fx-st-archived { background: #EEEEF1; color: var(--faint); }
+.fx-dtitle-acts { display: inline-flex; gap: 6px; flex: none; }
+.fx-archived-banner { display: flex; gap: 8px; align-items: center; background: #F2F2F5; color: var(--slate); padding: 10px 14px; border-radius: 12px; font-size: .9rem; }
+.fx-archived-banner svg { width: 18px; height: 18px; flex: none; }
+.fx-archived .fx-row { opacity: .7; }
