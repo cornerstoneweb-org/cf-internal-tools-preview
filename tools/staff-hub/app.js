@@ -6,6 +6,7 @@ import { getSession, isStaff, displayName, userMeta, signIn, signOut, myRoles, s
 import { watchForNewVersion } from "../../shared/js/version-check.js";
 import { toast } from "../../shared/js/ui.js";
 import { mountFacilities } from "../facilities/facilities.js";
+import { mountIT } from "../it/it.js";
 import { mountBudget, hasBudget } from "./budget.js";
 import { mountIdeas } from "./ideas.js";
 
@@ -147,7 +148,10 @@ const pillClass = (s) => (s === "overdue" ? "pill-warn" : s === "due-soon" ? "pi
 // and its Requests card reads "Coming soon".
 const PREVIEW = ["localhost", "127.0.0.1", ...PREVIEW_HOSTS].includes(location.hostname);
 const FACILITIES_ON = PREVIEW || TOOLS.find((t) => t.id === "facilities")?.enabled === true;
-const hiddenUrl = (url) => !FACILITIES_ON && /^#\/?facilities/.test(url ?? "");
+// IT Requests (Dec 1) works the same way with its own flag.
+const IT_ON = PREVIEW || TOOLS.find((t) => t.id === "it")?.enabled === true;
+const hiddenUrl = (url) => (!FACILITIES_ON && /^#\/?facilities/.test(url ?? ""))
+  || (!IT_ON && /^#\/?it(\/|$)/.test(url ?? ""));
 const SECTIONS = CONTENT.sections.map((s) => ({
   ...s,
   enabled: s.enabled && (!s.previewOnly || PREVIEW),
@@ -1365,6 +1369,15 @@ function route() {
     // Home campus pre-fills the request form. Follows "view as", like the name.
     const me = viewingAs ?? STAFF.find((p) => p.email.toLowerCase() === signedInEmail.toLowerCase());
     mountFacilities($("view"), { userName: firstName, toast, followHub: true, homeCampusCode: me?.campus_code ?? null });
+    return;
+  }
+
+  // IT Requests (tools/it/), a copy of Facilities with Dennis as the team.
+  if (id === "it" && IT_ON) {
+    renderNav("requests");
+    $("search").placeholder = CONFIG.labels.searchPlaceholder;
+    const me = viewingAs ?? STAFF.find((p) => p.email.toLowerCase() === signedInEmail.toLowerCase());
+    mountIT($("view"), { userName: firstName, toast, followHub: true, homeCampusCode: me?.campus_code ?? null });
     return;
   }
 
