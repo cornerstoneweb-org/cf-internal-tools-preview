@@ -10,6 +10,8 @@
 --              come from idea_vote_counts().
 --   Admin    : everything staff can, plus see hidden ideas, set status, hide
 --   Server-set: author, status on submit, hidden on submit, timestamps
+--
+-- Applied 2026-11-30 via the MCP connector with Ryan's OK. Dry run 7 of 7.
 
 create table public.ideas (
   id          bigint generated always as identity primary key,
