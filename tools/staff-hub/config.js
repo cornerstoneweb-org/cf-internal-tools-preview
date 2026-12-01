@@ -249,6 +249,26 @@ export const CONFIG = {
       myMinistriesNote: "This adds up your ministries only. It won't match the campus report, which also has staff, building costs and giving.",
     },
 
+    // Staff sign-ins (admins only, see tools/staff-hub/signins.js)
+    signInsMenu: "Staff sign-ins",
+    signIns: {
+      title: "Staff sign-ins",
+      lede: "Who has signed in to the Staff Hub, most recent first. Pacific time.",
+      loading: "Loading sign-ins…",
+      error: "Couldn't load sign-ins. Try again in a minute.",
+      empty: "No one has signed in yet.",
+      groupSigned: "Signed in",
+      groupNever: "Not signed in yet",
+      today: "Today",
+      yesterday: "Yesterday",
+      firstOn: (d) => `First signed in ${d}`,
+      notYetSub: "On the staff roster",
+      notInRoster: "not in the staff roster",
+      never: "Not yet",
+      note: "Shows each person's first and latest sign-in. Staying signed in on a device doesn't count as a new sign-in, and no visit history is kept.",
+      demoNote: "Preview shows made-up people. The real list is on the live site.",
+    },
+
     // "View as" (admins only, see the view-as section in app.js)
     viewAs: "Sign in as a different user",
     viewAsExit: "Back to my view",
