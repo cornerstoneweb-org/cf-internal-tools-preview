@@ -2,12 +2,9 @@
 -- (0005, 0014-0018, 0022, 0023) in one file, with Dennis as the whole IT
 -- team. Data classification: staff-only. Lives only in Supabase behind RLS.
 --
--- NOT YET APPLIED. Needs Ryan's OK. After applying:
---   1. Add Dennis to private.app_roles with role 'it' through the connector
---      (his email stays out of this public file, like Joe's).
---   2. Test signed out / non-CF / staff A / staff B / IT / admin in a
---      rolled-back transaction, then run the security advisor.
---   3. Set demo: "preview" in tools/it/config.js.
+-- Applied 2026-12-01 via the MCP connector with Ryan's OK. Dennis was added
+-- to private.app_roles with role 'it' through the connector (his email stays
+-- out of this public file, like Joe's).
 -- The Teams card per new request (copy of 0019/0020 and the
 -- facilities-notify function) is a later migration, once Ryan picks the
 -- Teams chat or channel for Dennis.

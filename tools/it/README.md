@@ -4,8 +4,9 @@ Owner: Dennis
 
 ## Status
 Built 2026-12-01 as a straight copy of Facilities Requests. Lives inside the
-Staff Hub at `#/it`. Demo data only (`demo: true` in config.js) until the
-database tables in `db/migrations/0027_it_requests.sql` are applied.
+Staff Hub at `#/it`. Database tables applied 2026-12-01
+(`db/migrations/0027_it_requests.sql`). Like Facilities, the preview site runs
+on demo data and live/localhost use the real tables.
 
 ## Files
 - `it.js` draws every page and handles every change (copy of facilities.js).
@@ -27,8 +28,7 @@ database tables in `db/migrations/0027_it_requests.sql` are applied.
 - Never type passwords into a request; the form says so.
 
 ## Before real requests
-1. Ryan OKs and applies `db/migrations/0027_it_requests.sql`, then adds
-   Dennis to `it_team` (his email lives only in the database).
+1. Done 2026-12-01: tables applied, Dennis added with the `it` role.
 2. Teams card per new request (Urgent red): copy the facilities-notify edge
    function once Ryan picks the Teams chat or channel.
-3. Set `demo: "preview"` in config.js.
+3. Done: `demo: "preview"` in config.js.

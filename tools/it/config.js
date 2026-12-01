@@ -7,10 +7,10 @@ export const CONFIG = {
   name: "IT Requests",
   owner: "Dennis",
 
-  // true: demo data everywhere (until the it_requests tables exist).
-  // "preview": demo data on the preview site only, real data on live and
-  // localhost. Switch to "preview" once db/migrations/0027 is applied.
-  demo: true,
+  // "preview": demo data on the preview site only (or with ?demo in the
+  // address); real Supabase data on live and localhost. Tables are in
+  // (0027, applied 2026-12-01).
+  demo: "preview",
   demoHomeCampus: "livermore",  // mockup stand-in for the signed-in person's campus
 
   // Approvals are built (copied from Facilities) but off.
