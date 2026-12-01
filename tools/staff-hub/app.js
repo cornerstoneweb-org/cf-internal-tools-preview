@@ -9,6 +9,7 @@ import { mountFacilities } from "../facilities/facilities.js";
 import { mountIT } from "../it/it.js";
 import { mountBudget, hasBudget } from "./budget.js";
 import { mountIdeas } from "./ideas.js";
+import { mountSignIns } from "./signins.js";
 
 const LIB = "../../shared/assets/brand/library/";
 
@@ -1360,6 +1361,17 @@ function route() {
     return;
   }
 
+  // Staff sign-ins: admins only, and not while viewing as someone. The
+  // database returns nothing to anyone else either (admin_sign_ins()).
+  if (id === "sign-ins") {
+    if (!hubAdmin || viewingAs) { location.replace("#/"); return; }
+    renderNav(null);
+    $("search").placeholder = CONFIG.labels.searchPlaceholder;
+    document.title = `${CONFIG.labels.signIns.title} · Staff Hub`;
+    mountSignIns($("view"));
+    return;
+  }
+
   // Facilities Requests is its own tool (tools/facilities/) drawn inside the
   // hub so it shares the nav and the Microsoft sign-in. It owns everything
   // after #/facilities.
@@ -1567,6 +1579,8 @@ function renderViewAs(session, isAdmin) {
   $("menu-view-as").hidden = !isAdmin;
   $("menu-view-as").onclick = () => { closeMenu(); openViewAsPicker(session); };
   $("menu-view-exit").hidden = !viewingAs;
+  $("menu-sign-ins").hidden = !isAdmin || !!viewingAs;
+  $("menu-sign-ins").onclick = () => { closeMenu(); location.hash = "#/sign-ins"; };
   $("menu-view-exit").onclick = () => switchViewAs(null);
   document.body.classList.toggle("is-viewing-as", !!viewingAs);
   const bar = $("va-bar");
