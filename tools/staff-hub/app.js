@@ -7,6 +7,7 @@ import { watchForNewVersion } from "../../shared/js/version-check.js";
 import { toast } from "../../shared/js/ui.js";
 import { mountFacilities } from "../facilities/facilities.js";
 import { mountBudget, hasBudget } from "./budget.js";
+import { mountIdeas } from "./ideas.js";
 
 const LIB = "../../shared/assets/brand/library/";
 
@@ -53,6 +54,7 @@ const ICONS = {
   brush:    svg('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="m14 6 3 3"/>'),
   globe:    svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5s1.2-6 3.6-8.5z"/>'),
   budget:   svg('<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M15.5 14.5h2.5"/>'),
+  bulb:     svg('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.1 1.4 1.1 2.2v.5h5V16c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'),
   laptop:   svg('<rect x="4.5" y="5" width="15" height="10" rx="1.5"/><path d="M2.5 18.5h19"/>'),
 };
 const isInternal = (url) => String(url ?? "").startsWith("#");
@@ -1265,6 +1267,10 @@ function renderNav(active) {
     side.innerHTML = link("home", CONFIG.labels.home ?? "Home", "home")
       + navSections().filter((x) => x.enabled).map((x) => link(x.id, x.title, x.icon, ac(x))).join("");
   }
+  // Ideas board: its own link at the bottom of the sidebar (Ryan, Nov 30).
+  const ideas = sections().find((x) => x.id === "ideas" && x.enabled);
+  if ($("side-ideas")) $("side-ideas").innerHTML = ideas
+    ? `<a href="#/ideas"${active === "ideas" ? ' class="is-active" aria-current="page"' : ""}>${ICONS.bulb}<span>${esc(CONFIG.labels.ideas.sideLink)}</span></a>` : "";
   renderTabs(active);
 }
 
@@ -1374,6 +1380,7 @@ function route() {
       : section.layout === "paydates" ? payDatesView(section)
       : section.layout === "holidays" ? holidaysView(section)
       : section.layout === "budget" ? ""
+      : section.layout === "ideas" ? ""
       : sectionView(section))
     : homeView();
   $("search").placeholder = section
@@ -1384,6 +1391,10 @@ function route() {
     $("search").placeholder = CONFIG.labels.searchPlaceholder;
     mountBudget($("view"), { sub, signedInEmail, viewingAsEmail: viewingAs?.email, isAdmin: hubAdmin,
       person: viewingAs ?? STAFF.find((p) => p.email?.toLowerCase() === signedInEmail.toLowerCase()) });
+  }
+  if (section?.layout === "ideas") {
+    $("search").placeholder = CONFIG.labels.searchPlaceholder;
+    mountIdeas($("view"), { isAdmin: hubAdmin && !viewingAs, toast, userName: firstName });
   }
   if (section?.layout === "brand") wireSwatches();
   if (section?.layout === "directory") wireDirectory();

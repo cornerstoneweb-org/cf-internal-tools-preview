@@ -518,6 +518,9 @@ export const CONTENT = {
 
     // Parked sections are named in Home's "Coming later" tile unless
     // teaser: false.
+    // The Ideas board (ideas.js, Ryan, Nov 30, 2026). Linked from the bottom
+    // of the sidebar, not the main section list.
+    { id: "ideas", icon: "bulb", accent: "var(--sec-guides)", title: "Ideas", blurb: "Share and vote on ideas for the Staff Hub.", enabled: true, teaser: false, placement: "linked", layout: "ideas", cards: [] },
     // The Budget page (budget.js). Shipped to live Nov 17, 2026 (Ryan).
     { id: "budget", icon: "budget", accent: "var(--sec-guides)", title: "Budget", blurb: "Your ministry budget.", enabled: true, teaser: false, layout: "budget", cards: [] },
     {
