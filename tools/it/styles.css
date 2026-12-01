@@ -1,1 +1,4 @@
-/* IT Request only. Anything more than one tool needs belongs in shared/css/. */
+/* IT Requests reuses the Facilities styles (tools/facilities/styles.css, all
+   fx- classes). It draws inside .it-root instead of .fx-root so the two tools'
+   event handlers stay apart, so it needs the same priority colors here. */
+.it-root { --fx-urgent: #D9480F; --fx-high: var(--orange); --fx-normal: var(--teal); --fx-low: #A1A1A6; }

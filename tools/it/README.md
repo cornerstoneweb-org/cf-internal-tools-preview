@@ -1,15 +1,34 @@
-# IT Request
+# IT Requests
 
 Owner: Dennis
 
 ## Status
-Not started.
+Built 2026-12-01 as a straight copy of Facilities Requests. Lives inside the
+Staff Hub at `#/it`. Demo data only (`demo: true` in config.js) until the
+database tables in `db/migrations/0027_it_requests.sql` are applied.
 
-## Data source
-TBD. If a workbook is the source of truth, it lives in OneDrive under
-`Staff Internal Tools_CC/<tool folder>/source-workbooks/` and the build script
-writes JSON into `data/`.
+## Files
+- `it.js` draws every page and handles every change (copy of facilities.js).
+- `config.js` holds all wording, statuses, priorities, categories and the team.
+- `store.js` real reads and writes (it_requests, it_updates, it-photos bucket).
+- `history.js` plain-words History lines.
+- `demo-data.js` made-up requests.
+- `styles.css` only the priority colors; everything else uses the Facilities
+  `fx-` styles, which the hub already loads.
+- `app.js` / `index.html` only redirect this folder to the hub.
 
-## Buy vs build
-Before building this out, confirm Microsoft Forms, Lists or Power Automate
-does not already solve it. See docs/conventions.md.
+## Decisions (v1, Ryan 2026-12-01)
+- Dennis is the whole IT team. All requests go to him, and he is the only
+  name in Assigned to. Ryan (admin) can see and edit everything.
+- Same priorities, statuses, Archive, notes (Private/Public), History and
+  "staff edit their own open requests" as Facilities.
+- Every campus. Optional category: Hardware, Software, Account or password,
+  Network or Wi-Fi, AV, Other (blank saves as Other).
+- Never type passwords into a request; the form says so.
+
+## Before real requests
+1. Ryan OKs and applies `db/migrations/0027_it_requests.sql`, then adds
+   Dennis to `it_team` (his email lives only in the database).
+2. Teams card per new request (Urgent red): copy the facilities-notify edge
+   function once Ryan picks the Teams chat or channel.
+3. Set `demo: "preview"` in config.js.
