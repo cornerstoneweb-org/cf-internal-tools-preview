@@ -370,6 +370,20 @@ function campusIncome(rows, d) {
       <span class="bg-num" data-k="${esc(L.campusYear)}">${esc(money(f.annual))}</span>`;
   const soFar = (f) => f.partial === null ? "" : `<small>${esc(L.campusPartial(months[full].label, money(f.partial)))}</small>`;
 
+  // One campus (Ryan, Dec 1): tapping a line shows its closed months, one row
+  // each, instead of repeating the campus name.
+  const mShort = new Intl.DateTimeFormat("en-US", { month: "short" });
+  const mLong = new Intl.DateTimeFormat("en-US", { month: "long" });
+  const monthTable = (list) => `<div class="bg-c-sub"><table class="bg-c-months">
+      <thead><tr><th scope="col">${esc(L.campusMonth)}</th><th scope="col">${esc(L.campusReceivedShort)}</th>
+        <th scope="col">${esc(L.campusPlanned)}</th><th scope="col">${esc(L.campusDiff)}</th></tr></thead>
+      <tbody>${months.slice(0, full).map((m) => {
+        const got = sum(list, (r) => Number(r.received[m.i] ?? 0));
+        const plan = sum(list, (r) => Number(r.monthly[m.i] ?? 0));
+        return `<tr><th scope="row">${esc(mShort.format(m.date))}</th><td>${esc(money(got))}</td><td>${esc(money(plan))}</td><td>${diffText(got - plan)}</td></tr>`;
+      }).join("")}</tbody></table>
+      ${full < 12 ? `<p class="bg-c-later">${esc(full ? L.campusLater(mLong.format(months[full].date)) : L.campusNoneClosed)}</p>` : ""}</div>`;
+
   const accounts = [...new Map(rows.map((r) => [r.account_code, r.account_name])).entries()];
   return `<section class="dcard"><div class="dcard-h"><h2>${esc(L.campusHeading)}</h2></div>
     <div class="bg-c-cols" aria-hidden="true"><span></span><span>${esc(recvLabel)}</span><span>${esc(L.campusPlanned)}</span>
@@ -382,13 +396,13 @@ function campusIncome(rows, d) {
         <summary class="bg-c-row">
           <span class="bg-c-name"><b>${esc(name)}</b>${bar(f)}${soFar(f)}</span>${nums(f)}
         </summary>
-        <div class="bg-c-sub">${list.map((r) => {
+        ${new Set(list.map((r) => r.location_code)).size === 1 ? monthTable(list) : `<div class="bg-c-sub">${list.map((r) => {
           const c = figures([r]);
           return `<div class="bg-c-row">
             <span class="bg-c-name"><b>${esc(r.location_name)}</b>${bar(c)}${soFar(c)}</span>${nums(c)}
             ${r.note ? `<p class="bg-note">${esc(r.note)}</p>` : ""}
           </div>`;
-        }).join("")}</div>
+        }).join("")}</div>`}
       </details>`;
     }).join("")}
     <p class="bg-hint">${esc(L.campusNote)}</p>

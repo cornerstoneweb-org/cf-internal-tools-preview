@@ -1317,3 +1317,15 @@ body.is-viewing-as .preview-badge { bottom: 78px; }
 
 /* What "Spent so far" includes (Nov 30) */
 .bg-big .bg-big-inc { display: block; margin-top: 4px; color: var(--slate); line-height: 1.4; }
+
+/* Campus income, one campus (Dec 1): a line's closed months as a table. */
+.bg-c-months { width: 100%; max-width: 560px; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.bg-c-months th, .bg-c-months td { padding: 7px 8px; text-align: right; border-top: 1px dashed var(--line); }
+.bg-c-months thead th { font-size: .75rem; font-weight: 600; color: var(--faint); border-top: 0; }
+.bg-c-months th:first-child { text-align: left; font-weight: 500; }
+.bg-c-later { margin: 6px 0 0 8px; font-size: .82rem; color: var(--faint); }
+@media (max-width: 760px) {
+  .bg-c-acct .bg-c-sub:has(.bg-c-months) { margin-left: 0; }
+  .bg-c-months { font-size: .84rem; }
+  .bg-c-months th, .bg-c-months td { padding: 7px 4px; }
+}
