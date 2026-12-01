@@ -60,9 +60,9 @@ export function demoRequests(now = Date.now()) {
       ],
     },
     {
-      id: 2015, type: "network", campus: "walnut-creek", location: "Youth room",
-      title: "Wi-Fi drops in the youth room",
-      summary: "Phones and laptops lose Wi-Fi in the back half of the youth room.",
+      id: 2015, type: "network", campus: "central", location: "Central office, conference room",
+      title: "Wi-Fi drops in the conference room",
+      summary: "Laptops lose Wi-Fi in the back half of the conference room.",
       details: "",
       priority: "normal", status: "new", assignee: null,
       requester: { id: "r3", name: "Grace L." }, createdAt: at(9 * D),
@@ -70,7 +70,7 @@ export function demoRequests(now = Date.now()) {
       activity: [a(9 * D, "r3", "Submitted"), teams(9 * D, "dennis", "New request")],
     },
     {
-      id: 2014, type: "software", campus: "online", location: "Edit bay",
+      id: 2014, type: "software", campus: "central", location: "Edit bay",
       title: "Adobe license expired",
       summary: "Premiere says the license expired and won't open projects.",
       details: "",
@@ -84,7 +84,7 @@ export function demoRequests(now = Date.now()) {
       ],
     },
     {
-      id: 2013, type: "other", campus: "san-ramon-valley", location: "Lobby TV",
+      id: 2013, type: "other", campus: "brentwood", location: "Lobby TV",
       title: "Lobby screen shows last week's slides",
       summary: "The lobby screen is still showing last week's announcements.",
       details: "",
@@ -94,7 +94,7 @@ export function demoRequests(now = Date.now()) {
       activity: [a(2 * D, "me", "Submitted"), teams(2 * D, "dennis", "New request")],
     },
     {
-      id: 2012, type: "hardware", campus: "hayward", location: "Kids check-in station",
+      id: 2012, type: "hardware", campus: "livermore", location: "Kids check-in station",
       title: "Label printer not printing",
       summary: "The check-in label printer is on but prints nothing.",
       details: "",
