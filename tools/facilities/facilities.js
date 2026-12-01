@@ -49,6 +49,7 @@ const IC = {
   camera: svg('<rect x="3" y="7" width="18" height="13" rx="2.5"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7 10 4.5h4L15.5 7"/>'),
   x:      svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   alert:  svg('<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>'),
+  trash:  svg('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>'),
   eye:    svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   lock:   svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
 };
@@ -649,10 +650,12 @@ function timelineHTML(r) {
   const items = r.activity.map((a, i) => ({ ...a, i }))
     .filter((a) => seesAll() || !a.internal)
     .sort((a, b) => (new Date(b.at) - new Date(a.at)) || (b.i - a.i));
+  const canDel = isTeam() || isRyan();
   return items.map((a) => {
     if (a.note) {
+      const del = canDel ? `<button type="button" class="fx-note-del" data-act="del-note" data-note="${esc(a.id ?? a.i)}" aria-label="${esc(L.noteDelete)}" title="${esc(L.noteDelete)}">${IC.trash}</button>` : "";
       return `<li class="fx-h fx-note ${a.internal ? "is-private" : "is-public"}">
-        <span class="fx-note-tag">${a.internal ? IC.lock : IC.eye}${esc(a.internal ? L.notePrivateTag : L.notePublicTag)}</span>
+        <span class="fx-note-top"><span class="fx-note-tag">${a.internal ? IC.lock : IC.eye}${esc(a.internal ? L.notePrivateTag : L.notePublicTag)}</span>${del}</span>
         <span class="fx-note-body">${esc(a.text)}</span>
         <span class="fx-h-meta">${esc(nameOf(a.by, r))} · <time datetime="${esc(a.at)}">${esc(DATE.format(new Date(a.at)))}</time></span></li>`;
     }
@@ -885,6 +888,25 @@ function wire() {
     const r = current();
     const id = t.dataset.id && state.requests.find((x) => String(x.id) === t.dataset.id);
     switch (t.dataset.act) {
+      case "del-note": {
+        if (!r || !(isTeam() || isRyan())) break;
+        if (!confirm(L.noteDeleteConfirm)) break;
+        const key = t.dataset.note;
+        if (!DEMO) {
+          if (state.busy) break;
+          state.busy = true;
+          store.deleteNote(Number(key))
+            .then(async () => { const photos = r.photos; await reload(); const f = state.requests.find((x) => x.id === r.id); if (f && photos) f.photos = photos; ctx.toast(L.noteDeleted); })
+            .catch((e) => { console.warn("[facilities] delete note:", e?.message); ctx.toast(L.saveFailed); })
+            .finally(() => { state.busy = false; render(); });
+          break;
+        }
+        // Demo notes have no id; they're addressed by their place in the list.
+        const i = Number(key);
+        if (r.activity[i]?.note) r.activity.splice(i, 1);
+        save(); ctx.toast(L.noteDeleted); render();
+        break;
+      }
       case "add-note": {
         const box = document.getElementById("fx-note");
         const body = box?.value.trim();

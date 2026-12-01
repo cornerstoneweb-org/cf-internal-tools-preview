@@ -60,6 +60,7 @@ function toRequest(row, updates, nameOf) {
     photos: undefined,   // loaded when the request is opened
     approval: null,      // approvals are off for v1
     activity: updates.filter((u) => u.request_id === row.id).map((u) => ({
+      id: u.id,
       at: u.created_at,
       by: u.author_id && u.author_id === me.uid ? "me" : (u.author_name || "system"),
       text: updateText(u, nameOf),
@@ -126,6 +127,16 @@ export async function addNote(id, body, isPrivate) {
   const { error } = await supabase.from("facility_updates")
     .insert({ request_id: id, kind: "comment", body, internal: isPrivate });
   if (error) throw error;
+}
+
+// Delete a note (Ryan, Nov 30). RLS lets only the facilities team and admin
+// delete, and only notes (kind = comment), never the change history.
+export async function deleteNote(updateId) {
+  const supabase = await getClient();
+  const { error, count } = await supabase.from("facility_updates")
+    .delete({ count: "exact" }).eq("id", updateId).eq("kind", "comment");
+  if (error) throw error;
+  if (!count) throw new Error("Note not deleted");
 }
 
 // Team changes. Only the facilities team and admin get past RLS.

@@ -327,3 +327,10 @@
 .fx-archived-banner { display: flex; gap: 8px; align-items: center; background: #F2F2F5; color: var(--slate); padding: 10px 14px; border-radius: 12px; font-size: .9rem; }
 .fx-archived-banner svg { width: 18px; height: 18px; flex: none; }
 .fx-archived .fx-row { opacity: .7; }
+
+/* ---------- delete a note (Nov 30) ---------- */
+.fx-note-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fx-note-del { appearance: none; border: 0; background: transparent; color: var(--faint); padding: 4px; border-radius: 8px; cursor: pointer; display: inline-grid; place-items: center; }
+.fx-note-del svg { width: 16px; height: 16px; }
+.fx-note-del:hover { color: #A3360A; background: rgba(163,54,10,.08); }
+.fx-note-del:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
