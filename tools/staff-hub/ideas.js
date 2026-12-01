@@ -175,7 +175,11 @@ function head() {
 
 function draw() {
   if (!el) return;
-  const by = (s) => state.ideas.filter((i) => i.status === s);
+  // Hidden ideas show only to admin. The database already does this for
+  // staff; this covers Ryan using "view as", where the database still sees
+  // him as admin but the page should look like the person he's viewing as.
+  const shown = ctx.isAdmin ? state.ideas : state.ideas.filter((i) => !i.hidden);
+  const by = (s) => shown.filter((i) => i.status === s);
   const form = state.formOpen ? `<form class="dcard idea-form" id="idea-form" novalidate>
       <label class="idea-field"><span>${esc(L.formTitle)}</span>
         <input name="title" maxlength="120" required placeholder="${esc(L.formTitlePh)}"></label>
@@ -193,7 +197,7 @@ function draw() {
         <option value="new"${state.sort === "new" ? " selected" : ""}>${esc(L.sortNew)}</option></select></label>
     </div>
     ${form}
-    ${state.ideas.length ? "" : `<p class="empty-soft">${esc(L.empty)}</p>`}
+    ${shown.length ? "" : `<p class="empty-soft">${esc(L.empty)}</p>`}
     ${group(L.groupBuilding, by("building"))}
     ${group(L.groupPlanned, by("planned"))}
     ${group(L.groupReview, by("review"))}
