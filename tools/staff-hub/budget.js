@@ -528,7 +528,7 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
   // Top for church-wide leaders (Nov 10, Ryan): just two answers. Giving
   // actual vs planned, spending actual vs planned, each with its bar.
   const pAll = progressFor(counted.map((b) => b.budget_id), d);
-  const big = (kind, actual, plan, year, goodWhenOver, note) => {
+  const big = (kind, actual, plan, year, goodWhenOver, note, includes = "") => {
     const diff = actual - plan;
     const good = goodWhenOver ? diff >= 0 : diff <= 0;
     const scale = Math.max(year, actual, 1);
@@ -539,12 +539,13 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
         <span class="bg-big-sub">${esc(L.bigPlanned(money(plan)))} <em class="${good ? "is-ahead" : "is-behind"}">${esc(L.bigDiff(money(Math.abs(diff)), diff >= 0, goodWhenOver))}</em></span>
         <div class="bg-bar"><i class="${!goodWhenOver && actual > year ? "is-over" : ""}" style="width:${at(actual)}"></i><u style="left:${at(plan)}"></u></div>
         <small>${esc(note)}</small>
+        ${includes ? `<small class="bg-big-inc">${esc(includes)}</small>` : ""}
       </div>`;
   };
   const top = many && counted.length ? `<section class="dcard bg-summary"><div class="dcard-h"><h2>${esc(L.allCornerstone)}</h2></div>
       <div class="bg-bigs">
         ${campus.length ? big(L.giving, give.got, give.plan, give.annual, true, L.bigGiveNote(give.label, money(give.annual))) : ""}
-        ${big(L.spending, pAll.spent, pAll.planned, pAll.budget, false, L.bigSpendNote(pAll.label, money(pAll.budget)))}
+        ${big(L.spending, pAll.spent, pAll.planned, pAll.budget, false, L.bigSpendNote(pAll.label, money(pAll.budget)), L.spendIncludes)}
       </div></section>`
     : counted.length ? `<section class="dcard bg-summary"><div class="dcard-h"><h2>${esc(many ? L.allCampuses : L.myMinistries)}</h2></div>
       <div class="bg-stats">
@@ -590,7 +591,7 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
   const apart = restricted.length ? `<h2 class="bg-group-h">${esc(L.ryanChrisHeading)}</h2>
     <p class="bg-hint bg-group-sub">${esc(L.ryanChrisNote)}</p>
     <section class="dcard bg-summary"><div class="bg-bigs">
-      ${big(L.spending, rp.spent, rp.planned, rp.budget, false, L.bigSpendNote(rp.label, money(rp.budget)))}
+      ${big(L.spending, rp.spent, rp.planned, rp.budget, false, L.bigSpendNote(rp.label, money(rp.budget)), L.spendIncludes)}
     </div></section>
     ${restrictedPlaces.map(([code, name]) => campCard(code, name, restricted, otherCampus)).join("")}` : "";
 

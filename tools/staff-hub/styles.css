@@ -1302,3 +1302,6 @@ body.is-viewing-as .preview-badge { bottom: 78px; }
 .idea-pill.idea-hidden { background: #FDE4D8; color: #A3360A; }
 .idea-admin { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* What "Spent so far" includes (Nov 30) */
+.bg-big .bg-big-inc { display: block; margin-top: 4px; color: var(--slate); line-height: 1.4; }

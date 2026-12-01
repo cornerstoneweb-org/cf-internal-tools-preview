@@ -229,6 +229,8 @@ export const CONFIG = {
       bigDiff: (a, up, giving) => giving ? (up ? `${a} ahead of plan` : `${a} behind plan`) : (up ? `${a} over plan` : `${a} under plan`),
       bigGiveNote: (m, y) => `Received through ${m || "the last full month"}. ${y} planned for the year.`,
       bigSpendNote: (m, y) => `Spent through ${m}. ${y} budgeted for the year.`,
+      // What "Spent so far" covers (Ryan, Nov 30: Chris asked in a meeting).
+      spendIncludes: "Includes ministry spending only: programs and events, missions and benevolence, equipment, building upkeep, and admin costs. Payroll, rent, utilities and insurance aren't included.",
       giving: "Giving",
       campBudgets: (n) => `${n} ${n === 1 ? "budget" : "budgets"} · tap to see them`,
       rollSpend: (s, p, b) => `${s} spent · ${p} planned so far · ${b} for the year`,
