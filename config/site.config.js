@@ -50,7 +50,7 @@ export const TOOLS = [
     name: "IT Request",
     blurb: "Submit and track an IT request.",
     path: "tools/it/",
-    enabled: false,
+    enabled: true,   // IT Requests live (Ryan, 2026-12-01)
     owner: "Dennis",
   },
   {
