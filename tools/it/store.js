@@ -13,6 +13,10 @@ import { changeText } from "./history.js";
 const BUCKET = "it-photos";
 
 let me = { uid: null, email: "" };
+// While an admin views as someone (Dec 1), that person's requests count as "mine".
+let viewAs = null;
+export function setViewAs(email) { viewAs = email ? email.toLowerCase() : null; }
+const isMine = (uid, email) => viewAs ? String(email ?? "").toLowerCase() === viewAs : (uid && uid === me.uid);
 
 // Who is signed in, their roles, and the IT team (for Assigned to).
 export async function whoAmI() {
@@ -54,7 +58,7 @@ function toRequest(row, updates, nameOf) {
     title: row.title, summary: row.summary ?? "", details: row.details ?? "", priority: row.priority, status: row.status,
     assignee: row.vendor ? "vendor" : (row.assignee_email ?? null),
     vendor: row.vendor ?? "",
-    requester: { id: row.requester_id === me.uid ? "me" : row.requester_email, name: row.requester_name ?? row.requester_email },
+    requester: { id: isMine(row.requester_id, row.requester_email) ? "me" : row.requester_email, name: row.requester_name ?? row.requester_email },
     createdAt: row.created_at, closedAt: row.closed_at,
     archivedAt: row.archived_at ?? null, archivedBy: row.archived_by ?? "",
     photos: undefined,   // loaded when the request is opened
@@ -62,7 +66,7 @@ function toRequest(row, updates, nameOf) {
     activity: updates.filter((u) => u.request_id === row.id).map((u) => ({
       id: u.id,
       at: u.created_at,
-      by: u.author_id && u.author_id === me.uid ? "me" : (u.author_name || "system"),
+      by: !viewAs && u.author_id && u.author_id === me.uid ? "me" : (u.author_name || "system"),
       text: updateText(u, nameOf),
       internal: u.internal,
       note: u.kind === "comment",

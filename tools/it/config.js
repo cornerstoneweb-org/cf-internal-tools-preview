@@ -221,6 +221,7 @@ export const CONFIG = {
     approvalApproved: (amt) => `Approved by Ryan${amt ? ` · ${amt}` : ""}`,
     approvalDeclined: "Declined by Ryan",
     teamsTag: "Teams",
+    viewAsNoSave: "You can't save changes while viewing as someone else.",
     back: "Back",
   },
 };
