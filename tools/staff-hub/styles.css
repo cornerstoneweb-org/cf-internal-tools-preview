@@ -1028,6 +1028,9 @@ body.is-viewing-as .main { padding-bottom: 76px; }
 .bg-bar i.is-over { background: var(--orange); }
 .bg-bar u, .bg-bar s { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); }
 .bg-bar s { background: var(--faint); }
+.bg-tick { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: .68rem; font-style: normal; line-height: 1; color: var(--faint); white-space: nowrap; }
+.bg-tick.is-start { left: 0; transform: none; }
+.bg-tick.is-end { left: auto; right: 0; transform: none; }
 .bg-bar-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; padding: 0; list-style: none; font-size: .8rem; color: var(--faint); }
 .bg-bar-key li { display: flex; align-items: center; gap: 6px; }
 .bg-bar-key i { width: 10px; height: 10px; border-radius: 3px; background: var(--teal); }
@@ -1228,7 +1231,7 @@ body.is-viewing-as .main { padding-bottom: 76px; }
 .bg-big-sub em { font-style: normal; font-weight: 600; margin-left: 6px; }
 .bg-big-sub em.is-ahead { color: var(--teal-d); }
 .bg-big-sub em.is-behind { color: var(--orange-d); }
-.bg-big .bg-bar { margin-top: 10px; }
+.bg-big .bg-bar { margin-top: 22px; }
 .bg-big small { margin-top: 6px; font-size: .78rem; color: var(--faint); }
 @media (max-width: 760px) { .bg-bigs { grid-template-columns: minmax(0, 1fr); } }
 
