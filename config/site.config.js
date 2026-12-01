@@ -42,7 +42,7 @@ export const TOOLS = [
     name: "Facilities Request",
     blurb: "Submit and track a facilities request.",
     path: "tools/facilities/",
-    enabled: false,
+    enabled: true,
     owner: "Joe",
   },
   {
