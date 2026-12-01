@@ -17,17 +17,20 @@
 // writes live in store.js.
 
 import { CONFIG } from "./config.js";
-import { CAMPUSES, PREVIEW_HOSTS } from "../../config/site.config.js";
+import { CAMPUSES as SITE_CAMPUSES, PREVIEW_HOSTS } from "../../config/site.config.js";
 import { demoRequests } from "./demo-data.js";
 import * as store from "./store.js";
 import { changeText } from "./history.js";
+
+// Site campuses plus IT-only areas (Central Services).
+const CAMPUSES = [...SITE_CAMPUSES, ...(CONFIG.extraCampuses ?? [])];
 
 const DEMO = CONFIG.demo === true
   || (CONFIG.demo === "preview" && PREVIEW_HOSTS.includes(location.hostname))
   || new URLSearchParams(location.search).has("demo");
 
 const L = CONFIG.labels;
-const STORE = "cf-it-demo-v1";
+const STORE = "cf-it-demo-v2";   // v2: Brentwood, Livermore, Central Services
 const VIEWER = "cf-it-viewer";
 const BASE = "#/it";
 
@@ -281,7 +284,7 @@ function sortRequests(list) {
 function selectFilters(keys, statusOpts) {
   const f = state.filters;
   const opt = (cur, id, label) => `<option value="${esc(id)}"${cur === id ? " selected" : ""}>${esc(label)}</option>`;
-  const campus = `<select class="fx-select" data-filter="${keys.campus}" aria-label="Campus">
+  const campus = `<select class="fx-select" data-filter="${keys.campus}" aria-label="Area">
       ${opt(f[keys.campus], "all", L.filterAllCampuses)}${campuses().map((c) => opt(f[keys.campus], c.id, c.name)).join("")}</select>`;
   const pri = `<select class="fx-select" data-filter="${keys.priority}" aria-label="Priority">
       ${opt(f[keys.priority], "all", L.filterAllPriorities)}${CONFIG.priorities.map((p) => opt(f[keys.priority], p.id, p.label)).join("")}</select>`;

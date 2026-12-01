@@ -4,7 +4,9 @@
 // shown next to it.
 
 import { CONFIG } from "./config.js";
-import { CAMPUSES } from "../../config/site.config.js";
+import { CAMPUSES as SITE_CAMPUSES } from "../../config/site.config.js";
+
+const CAMPUSES = [...SITE_CAMPUSES, ...(CONFIG.extraCampuses ?? [])];
 
 const label = {
   status: (v) => CONFIG.statuses.find((s) => s.id === v)?.label ?? v,
@@ -12,7 +14,7 @@ const label = {
   campus: (v) => CAMPUSES.find((c) => c.id === v)?.name ?? v,
   type: (v) => CONFIG.types.find((t) => t.id === v)?.label ?? v,
 };
-const FIELD = { type: "Category", title: "Name", location: "Location", campus: "Campus", priority: "Priority", status: "Status", vendor: "Vendor" };
+const FIELD = { type: "Category", title: "Name", location: "Location", campus: "Area", priority: "Priority", status: "Status", vendor: "Vendor" };
 const quote = (s) => `“${String(s ?? "").slice(0, 120)}”`;
 
 export function changeText(field, from, to, nameOf = (x) => x) {

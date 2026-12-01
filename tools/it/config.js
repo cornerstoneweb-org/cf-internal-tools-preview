@@ -29,8 +29,11 @@ export const CONFIG = {
   // of this public file.
   teamsContact: { name: "Dennis", email: "", firstNames: ["dennis"] },
 
-  // IT covers every campus.
-  campusExclude: [],
+  // IT areas (Ryan, Dec 1): Brentwood, Livermore and Central Services.
+  // Central Services isn't a campus in site.config.js, so IT adds it here;
+  // its code CS matches staff_directory, so Central staff get it pre-picked.
+  campusExclude: ["walnut-creek", "online", "san-ramon-valley", "hayward"],
+  extraCampuses: [{ id: "central", code: "CS", name: "Central Services" }],
 
   // Demo bar: who you are pretending to be.
   viewers: [
@@ -95,7 +98,7 @@ export const CONFIG = {
     formTitle: "New IT request",
     formType: "Category (optional)",
     formTypeHint: "Not sure? Leave it blank.",
-    formCampus: "Campus",
+    formCampus: "Area",
     formLocation: "Where, or which device?",
     formLocationHint: "Room, desk or device. \"Front office printer\" or \"My laptop\" is perfect.",
     // Three fields (Ryan, Nov 30): a short name to track it by, a one or two
@@ -143,10 +146,10 @@ export const CONFIG = {
     tileOldN: "Still open",
     tileApproval: "Waiting on Ryan",
     tileApprovalN: "Sent for approval",
-    byCampus: "Total open by campus",
+    byCampus: "Total open by area",
 
     filterAll: "All",
-    filterAllCampuses: "All campuses",
+    filterAllCampuses: "All areas",
     filterAllPriorities: "Any priority",
     filterAllOpen: "All open",
     filterAnyone: "Anyone",
@@ -160,7 +163,7 @@ export const CONFIG = {
     detailRequested: "Requested by",
     detailSubmitted: "Submitted",
     detailAssigned: "Assigned to",
-    detailCampus: "Campus",
+    detailCampus: "Area",
     detailLocation: "Location",
     detailNeedBy: "Needed by",
     detailWho: "Access for",
