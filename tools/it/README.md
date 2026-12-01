@@ -23,7 +23,7 @@ on demo data and live/localhost use the real tables.
   name in Assigned to. Ryan (admin) can see and edit everything.
 - Same priorities, statuses, Archive, notes (Private/Public), History and
   "staff edit their own open requests" as Facilities.
-- Areas: Brentwood, Livermore, Central Services (Ryan, Dec 1). Optional category: Hardware, Software, Account or password,
+- Areas: Brentwood, Livermore, Walnut Creek, Central Services (Ryan, Dec 1). Optional category: Hardware, Software, Account or password,
   Network or Wi-Fi, AV, Other (blank saves as Other).
 - Never type passwords into a request; the form says so.
 

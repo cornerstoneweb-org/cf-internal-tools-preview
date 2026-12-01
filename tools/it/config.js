@@ -29,10 +29,10 @@ export const CONFIG = {
   // of this public file.
   teamsContact: { name: "Dennis", email: "", firstNames: ["dennis"] },
 
-  // IT areas (Ryan, Dec 1): Brentwood, Livermore and Central Services.
+  // IT areas (Ryan, Dec 1): Brentwood, Livermore, Walnut Creek and Central Services.
   // Central Services isn't a campus in site.config.js, so IT adds it here;
   // its code CS matches staff_directory, so Central staff get it pre-picked.
-  campusExclude: ["walnut-creek", "online", "san-ramon-valley", "hayward"],
+  campusExclude: ["online", "san-ramon-valley", "hayward"],
   extraCampuses: [{ id: "central", code: "CS", name: "Central Services" }],
 
   // Demo bar: who you are pretending to be.
