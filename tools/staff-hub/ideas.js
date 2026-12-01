@@ -139,15 +139,15 @@ function card(i) {
       <button type="button" class="linkish" data-hide="${i.id}">${esc(i.hidden ? L.unhide : L.hide)}</button>
     </div>` : "";
   return `<li class="idea${i.hidden ? " is-hidden" : ""}">
-      <div class="idea-vote" role="group" aria-label="${esc(L.voteGroup(i.title))}">
-        <button type="button" class="idea-up${mine === 1 ? " is-on" : ""}" data-vote="${i.id}" data-dir="1" aria-pressed="${mine === 1}" aria-label="${esc(L.upAria)}">${UP}</button>
-        <b aria-label="${esc(L.scoreAria(n))}">${n}</b>
-        <button type="button" class="idea-down${mine === -1 ? " is-on" : ""}" data-vote="${i.id}" data-dir="-1" aria-pressed="${mine === -1}" aria-label="${esc(L.downAria)}">${DOWN}</button>
-      </div>
       <div class="idea-main">
         <div class="idea-top"><b>${esc(i.title)}</b><span class="idea-pill idea-${esc(i.status)}">${esc(statusLabel(i.status))}</span>
           ${i.hidden ? `<span class="idea-pill idea-hidden">${esc(L.hiddenTag)}</span>` : ""}</div>
         ${i.details ? `<p>${esc(i.details)}</p>` : ""}
+        <div class="idea-vote" role="group" aria-label="${esc(L.voteGroup(i.title))}">
+        <button type="button" class="idea-up${mine === 1 ? " is-on" : ""}" data-vote="${i.id}" data-dir="1" aria-pressed="${mine === 1}" aria-label="${esc(L.upAria)}">${UP}</button>
+        <b aria-label="${esc(L.scoreAria(n))}">${n}</b>
+        <button type="button" class="idea-down${mine === -1 ? " is-on" : ""}" data-vote="${i.id}" data-dir="-1" aria-pressed="${mine === -1}" aria-label="${esc(L.downAria)}">${DOWN}</button>
+        </div>
         ${admin}
       </div>
     </li>`;
