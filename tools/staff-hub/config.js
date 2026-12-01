@@ -249,6 +249,7 @@ export const CONFIG = {
       // Show the Payroll and Occupancy rows before Finance's export has them
       // (Ryan, Dec 1: off for now).
       bucketsPending: false,
+      occupancyDetail: "Occupancy by campus",
       giving: "Giving",
       campBudgets: (n) => `${n} ${n === 1 ? "budget" : "budgets"} · tap to see them`,
       rollSpend: (s, p, b) => `${s} spent · ${p} planned so far · ${b} for the year`,
