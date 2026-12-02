@@ -598,7 +598,7 @@ function submitForm(form) {
   const now = new Date().toISOString();
   const req = {
     id, type, campus: v("campus"), location: v("location"), title: v("title"), summary: v("summary"), details: v("details"),
-    priority, status: "new", assignee: null,
+    priority, status: "new", assignee: "dennis",   // Dennis by default (Ryan, Dec 2)
     requester: { id: "me", name: "" }, createdAt: now,
     photos: state.draftPhotos.map((p) => ({ name: p.name, url: p.url })),
     approval: null,
