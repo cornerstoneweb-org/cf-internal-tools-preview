@@ -1701,12 +1701,11 @@ function runTour(session) {
   const go = () => startTour([
     { title: T.welcomeTitle(firstName), body: T.welcomeBody },
     { title: T.searchTitle, body: T.searchBody, target: { desktop: ".top-search", phone: "#search-open" } },
-    { title: T.jumpTitle, body: T.jumpBody, target: { desktop: "[aria-labelledby='dstart-h']", phone: "[aria-labelledby='dstart-h']" } },
     { title: T.requestsTitle, body: T.requestsBody, menu: true, target: { desktop: "#side-nav a[href='#/requests']", phone: "#side-nav a[href='#/requests']" } },
     { title: T.hrTitle, body: T.hrBody, menu: true, target: { desktop: "#side-nav a[href='#/hr']", phone: "#side-nav a[href='#/hr']" } },
+    { title: T.brandTitle, body: T.brandBody, menu: true, target: { desktop: "#side-nav a[href='#/brand']", phone: "#side-nav a[href='#/brand']" } },
     { title: T.budgetTitle, body: T.budgetBody, menu: true, target: { desktop: "#side-nav a[href='#/budget']", phone: "#side-nav a[href='#/budget']" } },
-    { title: T.ideasTitle, body: T.ideasBody, menu: true, target: { desktop: "#side-ideas a", phone: "#side-ideas a" } },
-    { title: T.meTitle, body: T.meBody, target: { desktop: "#avatar", phone: "#avatar" } },
+    { title: T.endTitle, body: T.endBody, menu: true, target: { desktop: "#side-ideas a", phone: "#side-ideas a" } },
   ], { userId: session.user.id, labels: T, openMenu: openSideMenu, closeMenu: () => closeSideMenu() });
   const home = /^#?\/?(home)?$/.test(location.hash);
   if (home) return go();
