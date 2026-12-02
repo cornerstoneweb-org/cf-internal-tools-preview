@@ -174,6 +174,7 @@ export const CONFIG = {
     // Area requests (Ryan, Dec 2): one request shown to everyone at an area.
     areaHead: "Area request",
     areaEveryone: "Everyone",
+    areaAllShort: "All",   // the picker shows short codes: LV, BW, WC, CS, All (Ryan, Dec 2)
     areaPick: "Area request: show to everyone at",
     areaHint: "Tick an area and this request shows in the list of everyone there, like an outage. Public notes show to them too.",
     areaBannerStaff: "IT is working on this for everyone in your area. No need to send your own request.",

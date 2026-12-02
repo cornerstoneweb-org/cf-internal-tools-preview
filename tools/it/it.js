@@ -781,8 +781,8 @@ function managePanel(r) {
       <label class="fx-field"><span class="fx-label">${esc(L.priority)}</span>
         <select class="fx-select" data-act="priority">${pri}</select></label>
       <span class="fx-label">${esc(L.areaPick)}</span>
-      <div class="fx-area-pick" role="group" aria-label="${esc(L.areaPick)}">${[...campuses(), { id: "all", name: L.areaEveryone }].map((c) =>
-        `<button type="button" class="fx-chip${areasOf(r).includes(c.id) ? " is-on" : ""}" data-act="area" data-val="${esc(c.id)}" aria-pressed="${areasOf(r).includes(c.id)}">${esc(c.name)}</button>`).join("")}</div>
+      <div class="fx-area-pick" role="group" aria-label="${esc(L.areaPick)}">${[...campuses(), { id: "all", code: L.areaAllShort, name: L.areaEveryone }].map((c) =>
+        `<button type="button" class="fx-chip${areasOf(r).includes(c.id) ? " is-on" : ""}" data-act="area" data-val="${esc(c.id)}" aria-pressed="${areasOf(r).includes(c.id)}" title="${esc(c.name)}" aria-label="${esc(c.name)}">${esc(c.code || c.name)}</button>`).join("")}</div>
       <p class="fx-area-hint">${esc(L.areaHint)}</p>
       <div class="fx-notebox">
         <span class="fx-label">${esc(L.noteHead)}</span>
