@@ -111,6 +111,34 @@ export const CONFIG = {
     signedInAs: "Signed in as",
     signOut: "Sign out",
 
+    // First-login guided tour (tour.js). Shown once per browser, replayable
+    // from the account menu. Steps whose spot isn't on the page are skipped.
+    tour: {
+      menuItem: "Take the tour",
+      skip: "Skip tour",
+      back: "Back",
+      next: "Next",
+      start: "Show me around",
+      done: "Done",
+      stepOf: (n, total) => `${n} of ${total}`,
+      welcomeTitle: (name) => name ? `Welcome to the Staff Hub, ${name}` : "Welcome to the Staff Hub",
+      welcomeBody: "One place for the forms, tools and info you need. Here's a one-minute look around.",
+      searchTitle: "Search first",
+      searchBody: "Not sure where something lives? Search here for a form, a person, a policy or a date.",
+      jumpTitle: "Jump right in",
+      jumpBody: "The tools staff use most, like email, Teams and Central, one tap away.",
+      requestsTitle: "Requests",
+      requestsBody: "Need something from Facilities, IT or Communications? Start every request here.",
+      hrTitle: "Human Resources",
+      hrBody: "Holidays, pay dates, the Employee Handbook, benefits and the staff roster.",
+      budgetTitle: "Your budget",
+      budgetBody: "See how your ministry budget is tracking, updated each month after the books close.",
+      ideasTitle: "Ideas & roadmap",
+      ideasBody: "Have an idea for the Staff Hub? Share it here and vote for the ones you want most.",
+      meTitle: "That's the tour",
+      meBody: "You can take it again anytime from this menu.",
+    },
+
     // The Ideas board (ideas.js).
     ideas: {
       title: "Ideas",
