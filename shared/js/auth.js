@@ -14,8 +14,12 @@ export async function getSession() {
   const supabase = await getClient();
   const { data } = await supabase.auth.getSession();
   // Tidy the address bar after the Microsoft round trip.
+  // Microsoft sends people back without the #/page they started on (Dec 2,
+  // phone apps open at #/facilities or #/it), so put it back.
   if (new URLSearchParams(location.search).has("code")) {
-    history.replaceState(null, "", location.pathname + location.hash);
+    let back = location.hash;
+    try { back = back || localStorage.getItem(RETURN_KEY) || ""; localStorage.removeItem(RETURN_KEY); } catch { /* fine */ }
+    history.replaceState(null, "", location.pathname + back);
   }
   return data.session ?? null;
 }
@@ -45,8 +49,11 @@ export function displayName(session) {
   return m.full_name || m.name || session?.user?.email || "Signed in";
 }
 
+const RETURN_KEY = "cf-signin-return";
+
 export async function signIn() {
   const supabase = await getClient();
+  try { if (location.hash) localStorage.setItem(RETURN_KEY, location.hash); } catch { /* fine */ }
   await supabase.auth.signInWithOAuth({
     provider: "azure",
     options: {

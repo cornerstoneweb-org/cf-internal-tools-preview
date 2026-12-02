@@ -1016,7 +1016,11 @@ function wire() {
   mountEl.addEventListener("change", async (e) => {
     const t = e.target;
     if (!t.closest(".fx-root")) return;
-    if (t.matches("select[data-filter]")) { state.filters[t.dataset.filter] = t.value; render(); return; }
+    if (t.matches("select[data-filter]")) {
+      state.filters[t.dataset.filter] = t.value;
+      if (t.dataset.filter === "who" && !DEMO && !viewingAs()) write(WHO_KEY + state.viewer, t.value);
+      render(); return;
+    }
     if (t.matches('input[name="type"]')) {
       mountEl.querySelectorAll("[data-for]").forEach((el) => { el.hidden = el.dataset.for !== t.value; });
       return;
@@ -1098,6 +1102,16 @@ function render() {
   document.title = `Facilities · Staff Hub | Cornerstone Fellowship`;
 }
 
+// Phone app (Ryan, Dec 2): the team opens to "Assigned to me" and each
+// person's last Assigned-to choice is remembered on their own device.
+const WHO_KEY = "cf-facilities-who:";
+function startWho() {
+  const saved = viewingAs() ? null : read(WHO_KEY + state.viewer);
+  const valid = ["all", "none", ...team().map((t) => t.id)];
+  if (saved && valid.includes(saved)) return saved;
+  return isTeam() ? state.viewer : "all";
+}
+
 // Real mode: the person's role comes from the database (my_roles): admin
 // sees everything like Ryan; the facilities team works the queue; everyone
 // else sees their own requests.
@@ -1112,7 +1126,7 @@ async function loadReal() {
     state.viewer = va ? (who.team.some((t) => t.id === va) ? va : "staff")
       : who.roles.includes("admin") ? "ryan"
       : who.roles.includes("facilities") && who.team.some((t) => t.id === who.email) ? who.email : "staff";
-    state.filters.who = isTeam() && !isLead() ? state.viewer : "all";
+    state.filters.who = startWho();
     await reload();
   } catch (e) {
     console.warn("[facilities] load:", e?.message);
