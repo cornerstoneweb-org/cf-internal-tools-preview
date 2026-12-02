@@ -543,8 +543,11 @@ function detail(budget, d, period, multi) {
 function overview(allBudgets, access, d, email, campus, churchWide = false, admin = false) {
   // Central Services and Online (visibility ryan_chris) never count with the
   // campus ministries; they get their own group below (Finance, Nov 17).
-  const restricted = allBudgets.filter((b) => b.visibility === "ryan_chris");
-  const budgets = allBudgets.filter((b) => b.visibility !== "ryan_chris");
+  // Someone given one of these by name (Dennis, IT: Dec 2) sees it as a normal
+  // budget of their own, without the "only you and Chris" group.
+  const apartView = churchWide || admin;
+  const restricted = apartView ? allBudgets.filter((b) => b.visibility === "ryan_chris") : [];
+  const budgets = apartView ? allBudgets.filter((b) => b.visibility !== "ryan_chris") : allBudgets;
   const restrictedCodes = new Set(restricted.map((b) => b.location_code).filter((c) => !budgets.some((b) => b.location_code === c)));
   // Finance's rule: one supervisor row earns a roll-up, and it then adds every
   // budget they own or supervise. Viewer rows show in the list but never count.
