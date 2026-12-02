@@ -20,6 +20,10 @@ const quote = (s) => `“${String(s ?? "").slice(0, 120)}”`;
 export function changeText(field, from, to, nameOf = (x) => x) {
   if (field === "details") return "Detailed description updated";
   if (field === "summary") return "Summary updated";
+  if (field === "areas") {
+    const names = (v) => (v ?? []).map((x) => x === "all" ? "Everyone" : label.campus(x)).join(", ");
+    return (to ?? []).length ? `Area request: shown to ${names(to)}` : "No longer an area request";
+  }
   if (field === "archived") return to ? "Archived" : "Restored from archive";
   if (field === "assign") {
     const a = from ? nameOf(from) : null, b = to ? nameOf(to) : null;

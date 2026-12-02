@@ -18,6 +18,18 @@ export function demoRequests(now = Date.now()) {
 
   return [
     {
+      id: 2019, type: "network", campus: "livermore", location: "Whole office building",
+      title: "Wi-Fi is down in the office",
+      summary: "Staff Wi-Fi dropped for the whole Livermore office. The guest network is down too.",
+      details: "",
+      priority: "urgent", status: "progress", assignee: "dennis", areas: ["livermore"],
+      requester: { id: "r7", name: "Marcus T." }, createdAt: at(1 * H),
+      photos: [], approval: null,
+      activity: [a(1 * H, "r7", "Submitted"), teams(1 * H, "dennis", "New urgent request"),
+        a(50 * 60000, "dennis", "Area request: shown to Livermore"),
+        a(45 * 60000, "dennis", "The internet provider has an outage in our area. They expect it back by 2 PM.", { note: true })],
+    },
+    {
       id: 2018, type: "av", campus: "brentwood", location: "Worship center, sound booth",
       title: "Stage monitors cutting out",
       summary: "The wedges on stage drop out for a few seconds at a time during rehearsal.",

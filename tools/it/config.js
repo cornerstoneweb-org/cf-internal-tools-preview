@@ -171,6 +171,13 @@ export const CONFIG = {
     unassigned: "Not assigned yet",
     timeline: "History",
     msgHead: "Questions or updates?",
+    // Area requests (Ryan, Dec 2): one request shown to everyone at an area.
+    areaHead: "Area request",
+    areaEveryone: "Everyone",
+    areaPick: "Area request: show to everyone at",
+    areaHint: "Tick an area and this request shows in the list of everyone there, like an outage. Public notes show to them too.",
+    areaBannerStaff: "IT is working on this for everyone in your area. No need to send your own request.",
+    areaBannerTeam: "Everyone there sees this request and its public notes in their list.",
     // Team notes on a request (Ryan, Nov 30): status for the task.
     noteHead: "Add a note",
     notePlaceholder: "What's happening with this one?",
