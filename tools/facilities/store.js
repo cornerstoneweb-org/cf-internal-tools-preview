@@ -61,6 +61,7 @@ function toRequest(row, updates, nameOf) {
     requester: { id: isMine(row.requester_id, row.requester_email) ? "me" : row.requester_email, name: row.requester_name ?? row.requester_email },
     createdAt: row.created_at, closedAt: row.closed_at,
     archivedAt: row.archived_at ?? null, archivedBy: row.archived_by ?? "",
+    areas: row.area_campuses ?? [],
     photos: undefined,   // loaded when the request is opened
     approval: null,      // approvals are off for v1
     activity: updates.filter((u) => u.request_id === row.id).map((u) => ({

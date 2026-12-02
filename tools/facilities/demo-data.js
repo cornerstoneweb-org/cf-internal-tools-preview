@@ -18,6 +18,18 @@ export function demoRequests(now = Date.now()) {
 
   return [
     {
+      id: 1049, type: "repair", campus: "livermore", location: "Main building",
+      title: "Air conditioning is out in the main building",
+      summary: "No cool air anywhere in the main building since this morning.",
+      details: "",
+      priority: "urgent", status: "progress", assignee: "joe", areas: ["livermore"],
+      requester: { id: "r7", name: "Marcus T." }, createdAt: at(2 * H),
+      photos: [], approval: null,
+      activity: [a(2 * H, "r7", "Submitted"), teams(2 * H, "joe", "New urgent request"),
+        a(100 * 60000, "joe", "Area request: shown to Livermore"),
+        a(90 * 60000, "joe", "HVAC company is on the way. Expect it back this afternoon.", { note: true })],
+    },
+    {
       id: 1048, type: "repair", campus: "livermore", location: "Kids wing, room 4",
       title: "Ceiling tile stained and sagging",
       details: "Brown water stain on two ceiling tiles above the reading corner. One is starting to sag. Noticed it Sunday morning after the rain.",
