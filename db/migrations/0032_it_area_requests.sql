@@ -10,6 +10,11 @@
 --                            and the non-private notes on them; no edits
 --   IT team, admin         : set or clear the areas
 --
+-- Applied 2026-12-02 via the MCP connector with Ryan's OK. Tested in a
+-- rolled-back transaction: LV staff see an LV area request and its public
+-- notes only; BW and SRV staff don't; All reaches SRV; staff can't change
+-- the areas; non-CF accounts and anon get nothing.
+--
 -- Area ids match tools/it/config.js: livermore, brentwood, walnut-creek,
 -- central (Central Services), plus 'all' for Everyone.
 
