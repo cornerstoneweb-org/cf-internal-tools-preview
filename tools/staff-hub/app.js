@@ -10,6 +10,7 @@ import { mountIT } from "../it/it.js";
 import { mountBudget, hasBudget } from "./budget.js";
 import { mountIdeas } from "./ideas.js";
 import { mountSignIns } from "./signins.js";
+import { startTour, tourSeen } from "./tour.js";
 
 const LIB = "../../shared/assets/brand/library/";
 
@@ -1686,6 +1687,31 @@ async function start() {
   renderMe(session);
   renderViewAs(session, isAdmin);
   boot();
+  $("menu-tour").textContent = CONFIG.labels.tour.menuItem;
+  $("menu-tour").onclick = () => { closeMenu(); runTour(session); };
+  // First sign-in on this browser: show the tour (not while viewing as someone).
+  if (!viewingAs && !tourSeen(session.user.id)) setTimeout(() => runTour(session), 600);
+}
+
+/* ================= guided tour (tour.js) ================= */
+// Starts on Home so every stop is on the page. Stops whose spot is missing
+// (no Budget for this person, a feature turned off) are skipped by tour.js.
+function runTour(session) {
+  const T = CONFIG.labels.tour;
+  const go = () => startTour([
+    { title: T.welcomeTitle(firstName), body: T.welcomeBody },
+    { title: T.searchTitle, body: T.searchBody, target: { desktop: ".top-search", phone: "#search-open" } },
+    { title: T.jumpTitle, body: T.jumpBody, target: { desktop: "[aria-labelledby='dstart-h']", phone: "[aria-labelledby='dstart-h']" } },
+    { title: T.requestsTitle, body: T.requestsBody, menu: true, target: { desktop: "#side-nav a[href='#/requests']", phone: "#side-nav a[href='#/requests']" } },
+    { title: T.hrTitle, body: T.hrBody, menu: true, target: { desktop: "#side-nav a[href='#/hr']", phone: "#side-nav a[href='#/hr']" } },
+    { title: T.budgetTitle, body: T.budgetBody, menu: true, target: { desktop: "#side-nav a[href='#/budget']", phone: "#side-nav a[href='#/budget']" } },
+    { title: T.ideasTitle, body: T.ideasBody, menu: true, target: { desktop: "#side-ideas a", phone: "#side-ideas a" } },
+    { title: T.meTitle, body: T.meBody, target: { desktop: "#avatar", phone: "#avatar" } },
+  ], { userId: session.user.id, labels: T, openMenu: openSideMenu, closeMenu: () => closeSideMenu() });
+  const home = /^#?\/?(home)?$/.test(location.hash);
+  if (home) return go();
+  location.hash = "#/home";
+  setTimeout(go, 150);
 }
 
 watchForNewVersion();

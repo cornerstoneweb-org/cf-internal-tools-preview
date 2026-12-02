@@ -1338,3 +1338,50 @@ body.is-viewing-as .preview-badge { bottom: 78px; }
 .bg-occ li b { font-weight: 600; color: var(--slate); }
 .bg-occ li span { color: var(--faint); }
 @media (max-width: 760px) { .bg-occ { margin-left: 0; } }
+
+/* ================= guided tour (tour.js, Dec 2026, look A "Spotlight") =================
+   The ring's huge shadow is the dimmed page; the lit spot is the hole in it.
+   .tour-block sits under the ring and catches clicks so the page can't be
+   used mid-tour. */
+.tour { position: fixed; inset: 0; z-index: 1000; }
+.tour-block { position: fixed; inset: 0; }
+.tour-ring {
+  position: fixed; border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 3px var(--teal), 0 0 0 9999px rgba(22, 33, 28, .58);
+  transition: left .25s var(--ease), top .25s var(--ease), width .25s var(--ease), height .25s var(--ease);
+}
+.tour-card {
+  position: fixed; width: 340px; max-width: calc(100vw - 32px); background: #fff; color: var(--ink);
+  border-radius: 20px; padding: 22px 22px 18px; outline: none;
+  box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 24px 60px rgba(0,0,0,.24);
+  transition: opacity .15s var(--ease);
+}
+.tour-card.is-moving { opacity: 0; }
+.tour-card.is-center { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 400px; }
+.tour-card.is-bottom, .tour-card.is-top { left: 16px; right: 16px; width: auto; max-width: none; }
+.tour-card.is-bottom { bottom: calc(16px + env(safe-area-inset-bottom)); }
+.tour-card.is-top { top: calc(16px + env(safe-area-inset-top)); }
+.tour-arrow { position: absolute; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 3px; }
+.tour-k { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--teal-d); }
+.tour-card h2 { margin: 0 60px 6px 0; font-size: 1.2rem; line-height: 1.2; letter-spacing: -.02em; }
+.tour-card.is-center h2 { margin-right: 0; font-size: 1.45rem; }
+.tour-p { margin: 0 0 18px; color: var(--slate); font-size: 15px; line-height: 1.45; }
+.tour-skip {
+  position: absolute; top: 12px; right: 12px; border: 0; background: none; padding: 6px 8px;
+  color: var(--faint); font: inherit; font-size: 13px; cursor: pointer; border-radius: 8px;
+}
+.tour-skip:hover { color: var(--ink); background: rgba(0,0,0,.05); }
+.tour-card.is-center .tour-skip { position: static; float: right; margin: -6px -6px 0 0; }
+.tour-row { display: flex; align-items: center; gap: 8px; }
+.tour-row .btn { padding: 9px 18px; font-size: 14px; }
+.tour-dots { display: flex; gap: 5px; flex: 1; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 9px; background: var(--line-2, #D2D2D7); transition: width .2s var(--ease); }
+.tour-dots i.on { width: 18px; background: var(--teal-d); }
+.tour-skip:focus-visible, .tour-row .btn:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+@media (max-width: 999px) {
+  /* Lift the side menu above nothing else: it stays under the dim layer. */
+  body.tour-on .side-backdrop { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-ring, .tour-card, .tour-dots i { transition: none; }
+}
