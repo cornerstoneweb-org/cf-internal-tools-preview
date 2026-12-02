@@ -8,13 +8,15 @@
 .it-root .fx-bar-k { white-space: nowrap; }
 @media (max-width: 620px) { .it-root .fx-bar { grid-template-columns: 128px 1fr 24px; } }
 
-/* Area requests (Ryan, Dec 2): one request shown to everyone at an area. */
-.it-root .is-area > .fx-row { box-shadow: inset 4px 0 0 var(--teal), var(--shadow); }
-.it-root .fx-area-k { display: inline-flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--teal-d); }
+/* Area requests (Ryan, Dec 2): one request shown to everyone at an area.
+   Requests orange so they stand out (Ryan, Dec 2). */
+.it-root .is-area > .fx-row { box-shadow: inset 5px 0 0 var(--orange), var(--shadow); background: linear-gradient(90deg, var(--orange-wash), var(--card) 55%); }
+.it-root .fx-area-k { display: inline-flex; justify-self: start; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--orange); color: var(--ink); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
 .it-root .fx-area-k svg, .it-root .fx-area-banner svg { width: 16px; height: 16px; flex: none; }
-.it-root .fx-area-banner { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; background: var(--teal-wash); color: var(--ink); }
-.it-root .fx-area-banner svg { margin-top: 2px; color: var(--teal-d); }
+.it-root .fx-area-banner { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; background: var(--orange-wash); border-left: 5px solid var(--orange); color: var(--ink); }
+.it-root .fx-area-banner svg { margin-top: 2px; color: var(--orange-d); }
+.it-root .fx-area-banner b { color: var(--orange-d); }
 .it-root .fx-area-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
-.it-root .fx-chip { border: 1px solid var(--line-2); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
-.it-root .fx-chip.is-on { background: var(--teal-wash); border-color: var(--teal); color: var(--teal-d); font-weight: 600; }
+.it-root .fx-chip { border: 1px solid var(--line-2); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.it-root .fx-chip.is-on { background: var(--orange); border-color: var(--orange); color: var(--ink); }
 .it-root .fx-area-hint { font-size: .8rem; color: var(--faint); margin: 0 0 12px; }
