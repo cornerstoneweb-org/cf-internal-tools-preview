@@ -44,6 +44,8 @@ const KEYS = {
   // Payroll and occupancy (Dec 1): the database shows these to Ryan and Chris
   // only; everyone else gets no rows.
   budget_fixed_costs: { by: "category" },
+  // Rental income by renter (Dec 3): same people as that campus's income.
+  budget_rental_detail: { by: "renter" },
 };
 
 // Demo mode (Nov 10): the preview site and localhost never show real money.
@@ -58,8 +60,8 @@ export const DEMO = PREVIEW_HOSTS.includes(location.hostname);
 let cache = null;   // one fetch per page load; a new file means a refresh
 function load() {
   const skip = DEMO ? ["budget_transactions", "budget_notes"] : [];
-  cache ??= Promise.all(Object.keys(KEYS).map((t) => skip.includes(t) ? [] : rows(t))).then(([load, budgets, access, lines, txns, notes, campus, fixed]) => {
-    const d = { load: load[0] ?? null, budgets, access, lines, txns, notes, campus, fixed };
+  cache ??= Promise.all(Object.keys(KEYS).map((t) => skip.includes(t) ? [] : rows(t))).then(([load, budgets, access, lines, txns, notes, campus, fixed, rental]) => {
+    const d = { load: load[0] ?? null, budgets, access, lines, txns, notes, campus, fixed, rental };
     return DEMO && d.load ? demoData(d) : d;
   });
   cache.catch(() => { cache = null; });
@@ -122,7 +124,17 @@ function demoData(d) {
     const actual = monthly.map((v, m) => m < n ? Math.round((annual ? v : 1000) * pick([0.85, 0.95, 1, 1.05, 1.1], `${r.category}|${m}`) / 100) * 100 : 0);
     return { ...r, annual, monthly, actual, note: null };
   });
-  return { ...d, lines, txns, notes: [], campus, fixed };
+  // Renters keep their names, but each month's amounts are scaled to the fake
+  // campus rental total for that month, so the detail still adds up.
+  const rental = (d.rental ?? []).map((r) => {
+    const i = months.findIndex((m) => m.key === r.month);
+    const real = sum(d.rental.filter((x) => x.location_code === r.location_code && x.month === r.month), (x) => x.received);
+    const fake = campus.find((c) => c.location_code === r.location_code && c.account_code === "4500")?.received[i] ?? 0;
+    const k = real ? fake / real : 0;
+    const round = (v) => v == null ? null : Math.round(Number(v) * k / 25) * 25;
+    return { ...r, expected: round(r.expected), received: round(r.received), note: null };
+  });
+  return { ...d, lines, txns, notes: [], campus, fixed, rental };
 }
 
 /* ---------- sample budgets for anyone (demo only) ---------- */
@@ -393,6 +405,33 @@ function campusIncome(rows, d) {
       }).join("")}</tbody></table>
       ${full < 12 ? `<p class="bg-c-later">${esc(full ? L.campusLater(mLong.format(months[full].date)) : L.campusNoneClosed)}</p>` : ""}</div>`;
 
+  // Rental income by renter (Ryan, Dec 3): expected against billed for the
+  // closed months, so an area pastor can see who was billed short or late.
+  const closed = new Set(months.slice(0, full).map((m) => m.key));
+  const renters = (loc) => {
+    const list = (d.rental ?? []).filter((r) => r.location_code === loc && closed.has(r.month));
+    if (!list.length) return "";
+    const by = new Map();
+    for (const r of list) {
+      const x = by.get(r.renter) ?? { exp: 0, got: 0, unknown: false, notes: new Set() };
+      if (r.expected == null) x.unknown = true; else x.exp += Number(r.expected);
+      x.got += Number(r.received);
+      if (r.note) x.notes.add(r.note);
+      by.set(r.renter, x);
+    }
+    const span = [...closed].filter((k) => list.some((r) => r.month === k))
+      .map((k) => mShort.format(months.find((m) => m.key === k).date));
+    return `<div class="bg-c-sub bg-rent"><p class="bg-rent-h">${esc(L.rentHeading(span.join(span.length > 2 ? ", " : " and ")))}</p>
+      <table class="bg-c-months">
+      <thead><tr><th scope="col">${esc(L.rentRenter)}</th><th scope="col">${esc(L.rentExpected)}</th>
+        <th scope="col">${esc(L.rentBilled)}</th><th scope="col">${esc(L.campusDiff)}</th></tr></thead>
+      <tbody>${[...by.entries()].sort((a, b) => b[1].got - a[1].got).map(([name, x]) => `<tr>
+        <th scope="row">${esc(name)}${x.notes.size ? `<small>${esc([...x.notes].join("; "))}</small>` : ""}</th>
+        <td data-k="${esc(L.rentExpected)}">${x.unknown ? "—" : esc(money(x.exp))}</td><td data-k="${esc(L.rentBilled)}">${esc(money(x.got))}</td>
+        <td data-k="${esc(L.campusDiff)}">${x.unknown ? "" : diffText(x.got - x.exp)}</td></tr>`).join("")}</tbody></table>
+      <p class="bg-c-later">${esc(L.rentNote)}</p></div>`;
+  };
+
   const accounts = [...new Map(rows.map((r) => [r.account_code, r.account_name])).entries()];
   return `<section class="dcard"><div class="dcard-h"><h2>${esc(L.campusHeading)}</h2></div>
     <div class="bg-c-cols" aria-hidden="true"><span></span><span>${esc(recvLabel)}</span><span>${esc(L.campusPlanned)}</span>
@@ -405,10 +444,15 @@ function campusIncome(rows, d) {
         <summary class="bg-c-row">
           <span class="bg-c-name"><b>${esc(name)}</b>${bar(f)}${soFar(f)}</span>${nums(f)}
         </summary>
-        ${new Set(list.map((r) => r.location_code)).size === 1 ? monthTable(list) : `<div class="bg-c-sub">${list.map((r) => {
+        ${new Set(list.map((r) => r.location_code)).size === 1
+          ? monthTable(list) + (code === "4500" ? renters(list[0].location_code) : "")
+          : `<div class="bg-c-sub">${list.map((r) => {
           const c = figures([r]);
-          return `<div class="bg-c-row">
-            <span class="bg-c-name"><b>${esc(r.location_name)}</b>${bar(c)}${soFar(c)}</span>${nums(c)}
+          const rent = code === "4500" ? renters(r.location_code) : "";
+          const row = `<span class="bg-c-name"><b>${esc(r.location_name)}</b>${bar(c)}${soFar(c)}</span>${nums(c)}`;
+          return rent
+            ? `<details class="bg-c-loc"><summary class="bg-c-row">${row}</summary>${rent}</details>`
+            : `<div class="bg-c-row">${row}
             ${r.note ? `<p class="bg-note">${esc(r.note)}</p>` : ""}
           </div>`;
         }).join("")}</div>`}
