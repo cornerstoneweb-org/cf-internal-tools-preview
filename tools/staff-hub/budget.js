@@ -46,6 +46,8 @@ const KEYS = {
   budget_fixed_costs: { by: "category" },
   // Rental income by renter (Dec 3): same people as that campus's income.
   budget_rental_detail: { by: "renter" },
+  // Interest, investment and asset-sale income (Dec 3): Ryan and Chris only.
+  budget_other_income: { by: "account_code" },
 };
 
 // Demo mode (Nov 10): the preview site and localhost never show real money.
@@ -60,8 +62,8 @@ export const DEMO = PREVIEW_HOSTS.includes(location.hostname);
 let cache = null;   // one fetch per page load; a new file means a refresh
 function load() {
   const skip = DEMO ? ["budget_transactions", "budget_notes"] : [];
-  cache ??= Promise.all(Object.keys(KEYS).map((t) => skip.includes(t) ? [] : rows(t))).then(([load, budgets, access, lines, txns, notes, campus, fixed, rental]) => {
-    const d = { load: load[0] ?? null, budgets, access, lines, txns, notes, campus, fixed, rental };
+  cache ??= Promise.all(Object.keys(KEYS).map((t) => skip.includes(t) ? [] : rows(t))).then(([load, budgets, access, lines, txns, notes, campus, fixed, rental, other]) => {
+    const d = { load: load[0] ?? null, budgets, access, lines, txns, notes, campus, fixed, rental, other };
     return DEMO && d.load ? demoData(d) : d;
   });
   cache.catch(() => { cache = null; });
@@ -134,7 +136,12 @@ function demoData(d) {
     const round = (v) => v == null ? null : Math.round(Number(v) * k / 25) * 25;
     return { ...r, expected: round(r.expected), received: round(r.received), note: null };
   });
-  return { ...d, lines, txns, notes: [], campus, fixed, rental };
+  const other = (d.other ?? []).map((r) => {
+    const annual = Number(r.annual) ? 60000 : 0;
+    const actual = Array(12).fill(0).map((_, m) => m < n ? pick([400, 500, 600], `${r.account_code}|${m}`) : 0);
+    return { ...r, annual, monthly: Array(12).fill(annual / 12), actual, note: null };
+  });
+  return { ...d, lines, txns, notes: [], campus, fixed, rental, other };
 }
 
 /* ---------- sample budgets for anyone (demo only) ---------- */
@@ -620,7 +627,8 @@ function scoreboard(allBudgets, campusAll, d) {
     (r) => fig(upTo(r.received, full), upTo(r.monthly, full), Number(r.annual))));
   const budgetIncome = (b) => {
     const lines = d.lines.filter((l) => l.budget_id === b.budget_id && l.account_type === "Income");
-    const got = sum(d.txns.filter((t) => t.budget_id === b.budget_id && t.kind === "income"), (t) => t.amount);
+    // Skip gifts already inside Campus_Income (Finance, Dec 3), or they count twice.
+    const got = sum(d.txns.filter((t) => t.budget_id === b.budget_id && t.kind === "income" && !t.counted_in_campus_income), (t) => t.amount);
     return fig(got, sum(lines, (l) => plannedFor(l, { from: 0, to: n - 1 })), sum(lines, (l) => l.annual));
   };
   const spendOf = (b) => { const p = progressFor([b.budget_id], d); return fig(p.spent, p.planned, p.budget); };
@@ -643,12 +651,13 @@ function scoreboard(allBudgets, campusAll, d) {
     mk(S.giving, campusLines("4000"), true),
     mk(S.rental, campusLines("4500"), true),
     mk(S.ministryIncome, byPlace(group(allBudgets, (b) => b.location_code, budgetIncome)), true),
+    mk(S.otherIncome, (d.other ?? []).map((r) => ({ name: r.account_name, ...fixedFig(r) })).sort((x, y) => y.a - x.a), true),
   ].filter((x) => x.a || x.y);
   const OUT = [
-    mk(S.payroll, [{ name: S.payrollOne, ...addF(fixed("payroll").map(fixedFig)) }], false),
-    mk(S.ministries, byPlace(areaOut), false),
+    mk(S.area, byPlace(areaOut), false),
     mk(S.central, centralOut, false),
-    mk(S.buildings, byCategory(fixed("occupancy")), false),
+    mk(S.payroll, [{ name: S.payrollOne, ...addF(fixed("payroll").map(fixedFig)) }], false),
+    mk(S.occupancy, byCategory(fixed("occupancy")), false),
   ];
   const cap = byCategory(fixed("capital_debt"));
   const tIn = addF(IN), tOut = addF(OUT), left = fig(tIn.a - tOut.a, tIn.p - tOut.p, tIn.y - tOut.y);
@@ -669,7 +678,7 @@ function scoreboard(allBudgets, campusAll, d) {
   };
   const row = (x) => `<details class="sb-row">
       <summary><span class="sb-name">${esc(x.name)}</span>${amt(x.a)}${bar(x, x.inc)}
-        <span class="sb-sub"><span>${esc(S.planSoFar(KFMT(x.p)))}</span>${vs(x, x.inc)}</span></summary>
+        <span class="sb-sub"><span>${esc(S.planSoFar(KFMT(x.p), KFMT(x.y)))}</span>${vs(x, x.inc)}</span></summary>
       <ul>${x.kids.map((k) => `<li><span>${esc(k.name)}</span><span>${amt(k.a)} · ${vs(k, x.inc)}</span></li>`).join("")}</ul>
     </details>`;
   const tile = (k, f, inc, cls = "") => `<div class="sb-tile ${cls}"><span class="sb-k">${esc(k)}</span>
