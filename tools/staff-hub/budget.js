@@ -117,9 +117,9 @@ function demoData(d) {
     return { ...r, annual, monthly, received, note: null };
   });
   const fixed = (d.fixed ?? []).map((r) => {
-    const annual = r.bucket === "payroll" ? 2400000 : pick([12000, 24000, 48000, 96000], `${r.location_code}|${r.category}`);
+    const annual = !Number(r.annual) ? 0 : r.bucket === "payroll" ? 2400000 : pick([12000, 24000, 48000, 96000], `${r.location_code}|${r.category}`);
     const monthly = Array(12).fill(annual / 12);
-    const actual = monthly.map((v, m) => m < n ? Math.round(v * pick([0.85, 0.95, 1, 1.05, 1.1], `${r.category}|${m}`) / 100) * 100 : 0);
+    const actual = monthly.map((v, m) => m < n ? Math.round((annual ? v : 1000) * pick([0.85, 0.95, 1, 1.05, 1.1], `${r.category}|${m}`) / 100) * 100 : 0);
     return { ...r, annual, monthly, actual, note: null };
   });
   return { ...d, lines, txns, notes: [], campus, fixed };
@@ -584,42 +584,58 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
         ${includes ? `<small class="bg-big-inc">${esc(includes)}</small>` : ""}
       </div>`;
   };
-  // Ryan and Chris (Dec 1): "Spent so far" covers everything they see, split
-  // into four buckets under the big bar. Area operating = the campus cards
-  // below; Central operating = Central Services and Online. Payroll and
-  // occupancy come from Finance's Fixed_Costs sheet (budget_fixed_costs).
-  const pRest = progressFor(restricted.map((b) => b.budget_id), d);
-  // Payroll and occupancy: plan and actuals through the closed month, like the
-  // budgets. null when Finance's export has no rows (or this viewer sees none).
+  // Ryan and Chris (Dec 3): "Spent so far" is every dollar the church spends,
+  // in four buckets that add up to it, plus Capital and debt below (not added
+  // in). Buckets group by location_code, never by visibility: 90 is Central,
+  // everything else (Online included) is Area. Fixed_Costs (budget_fixed_costs)
+  // adds payroll, occupancy, capital and the spending no budget covers.
   const fixedRows = (k) => (d.fixed ?? []).filter((r) => r.bucket === k);
   const nIn = monthsIn(d.load);
-  const fixedFor = (list) => !list.length ? null : {
+  const fixedFor = (list) => ({
     budget: sum(list, (r) => Number(r.annual)),
     planned: sum(list, (r) => r.monthly.slice(0, nIn).reduce((t, v) => t + Number(v), 0)),
     spent: sum(list, (r) => r.actual.slice(0, nIn).reduce((t, v) => t + Number(v), 0)),
-  };
+  });
+  const add = (...ps) => ({ spent: sum(ps, (p) => p.spent), planned: sum(ps, (p) => p.planned), budget: sum(ps, (p) => p.budget) });
+  const byLoc = (central) => allBudgets.filter((b) => (b.location_code === "90") === central);
+  const areaB = byLoc(false), centralB = byLoc(true);
+  const pArea = add(progressFor(areaB.map((b) => b.budget_id), d), fixedFor(fixedRows("area_operating")));
+  const pCentral = add(progressFor(centralB.map((b) => b.budget_id), d), fixedFor(fixedRows("central_operating")));
+  const hasFixed = (d.fixed ?? []).length > 0;
   const pPay = fixedFor(fixedRows("payroll"));
   const pOcc = fixedFor(fixedRows("occupancy"));
-  const parts = [pAll, pRest, pPay, pOcc].filter(Boolean);
-  const pSum = { spent: sum(parts, (p) => p.spent), planned: sum(parts, (p) => p.planned), budget: sum(parts, (p) => p.budget), label: pAll.label };
-  // Occupancy by campus and category, under its bar (Ryan wanted the detail).
-  const occDetail = () => {
-    const list = fixedRows("occupancy").slice().sort((a, b) => a.location_code.localeCompare(b.location_code) || a.category.localeCompare(b.category));
-    return `<details class="bg-occ"><summary>${esc(L.occupancyDetail)}</summary><ul>${list.map((r) => {
-      const f = fixedFor([r]);
-      return `<li><b>${esc(r.location_name)} · ${esc(r.category)}</b><span>${esc(spendLine(f))}</span></li>`;
-    }).join("")}</ul></details>`;
-  };
-  const bucket = (name, p) => p && p.budget > 0
-    ? labeledBar(name, p.spent, p.planned, p.budget, spendLine(p), true)
-    : `<div class="bg-lbar"><span class="bg-lbar-k">${esc(name)}</span><small class="bg-lbar-none">${esc(L.bucketNotLoaded)}</small></div>`;
+  const pCap = fixedFor(fixedRows("capital_debt"));
+  const pSum = { ...add(pArea, pCentral, ...(hasFixed ? [pPay, pOcc] : [])), label: pAll.label };
+
+  // One detail line: name, then spent · planned · year (or just spent when
+  // nothing was budgeted for it).
+  const line = (name, p) => `<li><b>${esc(name)}</b><span>${esc(p.budget || p.planned ? spendLine(p) : L.spentOnly(money(p.spent)))}</span></li>`;
+  const fixedLines = (k) => fixedRows(k).slice()
+    .sort((x, y) => x.location_code.localeCompare(y.location_code) || x.category.localeCompare(y.category))
+    .map((r) => line(`${r.location_name} · ${r.category}`, fixedFor([r]))).join("");
+  const areaLines = () => [...new Map(areaB.map((b) => [b.location_code, b.location_name])).entries()]
+    .sort((x, y) => x[0].localeCompare(y[0]))
+    .map(([code, name]) => line(name, progressFor(areaB.filter((b) => b.location_code === code).map((b) => b.budget_id), d))).join("")
+    + fixedLines("area_operating");
+  const centralLines = () => centralB.slice().sort((x, y) => x.budget_name.localeCompare(y.budget_name))
+    .map((b) => line(b.budget_name, progressFor([b.budget_id], d))).join("") + fixedLines("central_operating");
+  // Capital and debt (bare): no bar and no plan on the total; only its loan
+  // principal line has one (Ryan, Dec 3).
+  const bucket = (name, p, detail, bare = false) => `<details class="bg-bucket">
+      <summary>${bare
+        ? `<div class="bg-lbar"><span class="bg-lbar-k">${esc(name)}</span><small class="bg-lbar-bare">${esc(L.spentTotal(money(p.spent)))}</small></div>`
+        : labeledBar(name, p.spent, p.planned, p.budget, p.budget ? spendLine(p) : L.spentOnly(money(p.spent)), true)}</summary>
+      ${detail ? `<ul>${detail}</ul>` : ""}</details>`;
   const buckets = `<div class="bg-buckets">
-      ${bucket(L.buckets.area, pAll)}
-      ${bucket(L.buckets.central, pRest)}
-      ${pPay || L.bucketsPending ? bucket(L.buckets.payroll, pPay) : ""}
-      ${pOcc || L.bucketsPending ? bucket(L.buckets.occupancy, pOcc) : ""}
-      ${pOcc ? occDetail() : ""}
-    </div>`;
+      ${bucket(L.buckets.area, pArea, areaLines())}
+      ${bucket(L.buckets.central, pCentral, centralLines())}
+      ${hasFixed ? bucket(L.buckets.payroll, pPay, "") + bucket(L.buckets.occupancy, pOcc, fixedLines("occupancy")) : ""}
+    </div>
+    ${hasFixed && fixedRows("capital_debt").length ? `<div class="bg-buckets bg-capital">
+      <p class="bg-capital-h">${esc(L.capitalHeading)}</p>
+      ${bucket(L.buckets.capital, pCap, fixedLines("capital_debt"), true)}
+      <p class="bg-capital-note">${esc(L.capitalNote)}</p>
+    </div>` : ""}`;
   const top = many && counted.length ? `<section class="dcard bg-summary"><div class="dcard-h"><h2>${esc(L.allCornerstone)}</h2></div>
       <div class="bg-bigs">
         ${campus.length ? big(L.giving, give.got, give.plan, give.annual, true, L.bigGiveNote(give.label, money(give.annual)), "", give.tick) : ""}
