@@ -584,6 +584,116 @@ function detail(budget, d, period, multi) {
     </section>` : ""}`;
 }
 
+/* ---------- Ryan and Chris: every dollar (Dec 3, option A) ---------- */
+// Three numbers (money in, money out, left over), the biggest gaps from plan,
+// then In and Out lists that open on tap. Capital and debt sits below and is
+// not in "left over". Everything compares closed months only. Payroll,
+// buildings and capital come from budget_fixed_costs, which the database
+// shows to Ryan and Chris only. Area vs Central is by location_code (90).
+const KFMT = (n) => {
+  const a = Math.abs(n);
+  const v = a >= 1e6 ? `${(a / 1e6).toFixed(2)}M` : a >= 1e4 ? `${Math.round(a / 1e3)}K` : a >= 1e3 ? `${(a / 1e3).toFixed(1)}K` : `${Math.round(a)}`;
+  return `${n < 0 ? "−" : ""}$${v}`;
+};
+function scoreboard(allBudgets, campusAll, d) {
+  const S = L.score;
+  const n = monthsIn(d.load);
+  const through = dateOf(d.load.through_date);
+  const monthEnded = new Date(through.getFullYear(), through.getMonth(), through.getDate() + 1).getDate() === 1;
+  const full = n - (monthEnded ? 0 : 1);
+  const upTo = (arr, k) => arr.slice(0, k).reduce((t, v) => t + Number(v), 0);
+  const fig = (a, p, y) => ({ a, p, y });
+  const addF = (list) => fig(sum(list, (f) => f.a), sum(list, (f) => f.p), sum(list, (f) => f.y));
+  const placeName = new Map(allBudgets.map((b) => [b.location_code, b.location_name]));
+  campusAll.forEach((r) => placeName.set(r.location_code, r.location_name));
+  const byPlace = (m) => [...m.entries()].sort((x, y) => x[0].localeCompare(y[0]))
+    .map(([code, f]) => ({ name: placeName.get(code) ?? code, ...f }));
+  const group = (list, keyOf, figOf) => {
+    const m = new Map();
+    for (const x of list) { const k = keyOf(x); m.set(k, addF([m.get(k) ?? fig(0, 0, 0), figOf(x)])); }
+    return m;
+  };
+
+  // Money in: giving and rent from Campus_Income (closed months), program
+  // income from the budgets' own income lines.
+  const campusLines = (acct) => byPlace(group(campusAll.filter((r) => r.account_code === acct), (r) => r.location_code,
+    (r) => fig(upTo(r.received, full), upTo(r.monthly, full), Number(r.annual))));
+  const budgetIncome = (b) => {
+    const lines = d.lines.filter((l) => l.budget_id === b.budget_id && l.account_type === "Income");
+    const got = sum(d.txns.filter((t) => t.budget_id === b.budget_id && t.kind === "income"), (t) => t.amount);
+    return fig(got, sum(lines, (l) => plannedFor(l, { from: 0, to: n - 1 })), sum(lines, (l) => l.annual));
+  };
+  const spendOf = (b) => { const p = progressFor([b.budget_id], d); return fig(p.spent, p.planned, p.budget); };
+  const fixed = (k) => (d.fixed ?? []).filter((r) => r.bucket === k);
+  const fixedFig = (r) => fig(upTo(r.actual, n), upTo(r.monthly, n), Number(r.annual));
+  const nonZero = (list) => list.filter((x) => Math.round(x.a) || Math.round(x.y));
+
+  const area = allBudgets.filter((b) => b.location_code !== "90");
+  const central = allBudgets.filter((b) => b.location_code === "90");
+  const areaOut = group(area, (b) => b.location_code, spendOf);
+  for (const r of fixed("area_operating")) areaOut.set(r.location_code, addF([areaOut.get(r.location_code) ?? fig(0, 0, 0), fixedFig(r)]));
+  const centralOut = [...central.map((b) => ({ name: b.budget_name.replace(/^Central Services\s+/, ""), ...spendOf(b) })),
+    ...fixed("central_operating").map((r) => ({ name: S.notInBudget, ...fixedFig(r) }))]
+    .sort((x, y) => y.a - x.a);
+  const byCategory = (rows) => [...group(rows, (r) => r.category, fixedFig).entries()]
+    .map(([name, f]) => ({ name, ...f })).sort((x, y) => y.a - x.a);
+
+  const mk = (name, kids, inc) => ({ name, inc, kids: nonZero(kids), ...addF(kids) });
+  const IN = [
+    mk(S.giving, campusLines("4000"), true),
+    mk(S.rental, campusLines("4500"), true),
+    mk(S.ministryIncome, byPlace(group(allBudgets, (b) => b.location_code, budgetIncome)), true),
+  ].filter((x) => x.a || x.y);
+  const OUT = [
+    mk(S.payroll, [{ name: S.payrollOne, ...addF(fixed("payroll").map(fixedFig)) }], false),
+    mk(S.ministries, byPlace(areaOut), false),
+    mk(S.central, centralOut, false),
+    mk(S.buildings, byCategory(fixed("occupancy")), false),
+  ];
+  const cap = byCategory(fixed("capital_debt"));
+  const tIn = addF(IN), tOut = addF(OUT), left = fig(tIn.a - tOut.a, tIn.p - tOut.p, tIn.y - tOut.y);
+  const capA = sum(cap, (c) => c.a);
+
+  const vs = (f, inc) => {
+    const diff = f.a - f.p;
+    if (!f.p && !f.y) return `<span class="sb-muted">${esc(S.notBudgeted)}</span>`;
+    if (Math.abs(diff) < 1000) return `<span class="sb-muted">${esc(S.onPlan)}</span>`;
+    const good = inc ? diff > 0 : diff < 0;
+    return `<span class="${good ? "sb-good" : "sb-bad"}">${esc(S.diff(KFMT(Math.abs(diff)), diff > 0, inc))}</span>`;
+  };
+  const amt = (v) => `<span class="sb-n" title="${esc(money(v))}">${esc(KFMT(v))}</span>`;
+  const bar = (f, inc) => {
+    const scale = Math.max(f.y, f.a, 1);
+    const at = (v) => `${Math.max(0, Math.min(100, (v / scale) * 100)).toFixed(1)}%`;
+    return `<span class="bg-mini${inc ? " bg-mini-in" : ""}" aria-hidden="true"><i class="${!inc && f.a > f.y ? "is-over" : ""}" style="width:${at(f.a)}"></i>${f.y ? `<u style="left:${at(f.p)}"></u>` : ""}</span>`;
+  };
+  const row = (x) => `<details class="sb-row">
+      <summary><span class="sb-name">${esc(x.name)}</span>${amt(x.a)}${bar(x, x.inc)}
+        <span class="sb-sub"><span>${esc(S.planSoFar(KFMT(x.p)))}</span>${vs(x, x.inc)}</span></summary>
+      <ul>${x.kids.map((k) => `<li><span>${esc(k.name)}</span><span>${amt(k.a)} · ${vs(k, x.inc)}</span></li>`).join("")}</ul>
+    </details>`;
+  const tile = (k, f, inc, cls = "") => `<div class="sb-tile ${cls}"><span class="sb-k">${esc(k)}</span>
+      <b title="${esc(money(f.a))}">${esc(KFMT(f.a))}</b><span class="sb-p">${esc(S.plan(KFMT(f.p)))} · ${vs(f, inc)}</span></div>`;
+  const looks = [...IN, ...OUT].filter((x) => x.p && Math.abs(x.a - x.p) >= 1000)
+    .sort((x, y) => Math.abs(y.a - y.p) - Math.abs(x.a - x.p)).slice(0, 3);
+
+  return `<section class="sb" aria-label="${esc(S.heading)}">
+    <div class="sb-tiles">${tile(S.moneyIn, tIn, true)}${tile(S.moneyOut, tOut, false)}${tile(S.leftOver, left, true, "sb-net")}</div>
+    ${looks.length ? `<div class="sb-look"><span>${esc(S.worthALook)}</span>${looks.map((x) =>
+      `<span><b>${esc(x.name)}</b> ${esc(S.diff(KFMT(Math.abs(x.a - x.p)), x.a > x.p, x.inc))}</span>`).join("")}</div>` : ""}
+    <div class="sb-two">
+      <section class="dcard sb-list"><h2><span>${esc(S.in)}</span>${amt(tIn.a)}</h2>${IN.map(row).join("")}</section>
+      <section class="dcard sb-list"><h2><span>${esc(S.out)}</span>${amt(tOut.a)}</h2>${OUT.map(row).join("")}</section>
+    </div>
+    ${cap.length ? `<details class="dcard sb-cap"><summary><span class="sb-cap-h"><b>${esc(S.capital)}</b> <span class="sb-muted">${esc(S.capitalWhat)}</span></span>
+        <span class="sb-cap-a">${amt(capA)} ${esc(S.outWord)}</span>
+        <span class="sb-after">${esc(S.after)} <b class="${left.a - capA < 0 ? "sb-bad" : "sb-good"}" title="${esc(money(left.a - capA))}">${esc(KFMT(left.a - capA))}</b></span></summary>
+      <ul>${cap.map((k) => `<li><span>${esc(k.name)}</span><span>${amt(k.a)}${k.y ? ` · ${vs(k, false)}` : ""}</span></li>`).join("")}</ul>
+      <p class="sb-note">${esc(S.capitalNote)}</p></details>` : ""}
+    <p class="sb-note">${esc(S.note)}</p>
+  </section>`;
+}
+
 function overview(allBudgets, access, d, email, campus, churchWide = false, admin = false) {
   // Central Services and Online (visibility ryan_chris) never count with the
   // campus ministries; they get their own group below (Finance, Nov 17).
@@ -602,6 +712,7 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
   const locations = [...new Map(budgets.map((b) => [b.location_code, b.location_name])).entries()]
     .sort((a, b) => a[0].localeCompare(b[0]));
   churchWide ||= admin;
+  const campusAll = campus;
   const otherCampus = campus.filter((c) => restrictedCodes.has(c.location_code));
   campus = campus.filter((c) => !restrictedCodes.has(c.location_code));
   // Church-wide leaders always get the All Cornerstone layout, even while only
@@ -628,64 +739,14 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
         ${includes ? `<small class="bg-big-inc">${esc(includes)}</small>` : ""}
       </div>`;
   };
-  // Ryan and Chris (Dec 3): "Spent so far" is every dollar the church spends,
-  // in four buckets that add up to it, plus Capital and debt below (not added
-  // in). Buckets group by location_code, never by visibility: 90 is Central,
-  // everything else (Online included) is Area. Fixed_Costs (budget_fixed_costs)
-  // adds payroll, occupancy, capital and the spending no budget covers.
-  const fixedRows = (k) => (d.fixed ?? []).filter((r) => r.bucket === k);
-  const nIn = monthsIn(d.load);
-  const fixedFor = (list) => ({
-    budget: sum(list, (r) => Number(r.annual)),
-    planned: sum(list, (r) => r.monthly.slice(0, nIn).reduce((t, v) => t + Number(v), 0)),
-    spent: sum(list, (r) => r.actual.slice(0, nIn).reduce((t, v) => t + Number(v), 0)),
-  });
-  const add = (...ps) => ({ spent: sum(ps, (p) => p.spent), planned: sum(ps, (p) => p.planned), budget: sum(ps, (p) => p.budget) });
-  const byLoc = (central) => allBudgets.filter((b) => (b.location_code === "90") === central);
-  const areaB = byLoc(false), centralB = byLoc(true);
-  const pArea = add(progressFor(areaB.map((b) => b.budget_id), d), fixedFor(fixedRows("area_operating")));
-  const pCentral = add(progressFor(centralB.map((b) => b.budget_id), d), fixedFor(fixedRows("central_operating")));
-  const hasFixed = (d.fixed ?? []).length > 0;
-  const pPay = fixedFor(fixedRows("payroll"));
-  const pOcc = fixedFor(fixedRows("occupancy"));
-  const pCap = fixedFor(fixedRows("capital_debt"));
-  const pSum = { ...add(pArea, pCentral, ...(hasFixed ? [pPay, pOcc] : [])), label: pAll.label };
-
-  // One detail line: name, then spent · planned · year (or just spent when
-  // nothing was budgeted for it).
-  const line = (name, p) => `<li><b>${esc(name)}</b><span>${esc(p.budget || p.planned ? spendLine(p) : L.spentOnly(money(p.spent)))}</span></li>`;
-  const fixedLines = (k) => fixedRows(k).slice()
-    .sort((x, y) => x.location_code.localeCompare(y.location_code) || x.category.localeCompare(y.category))
-    .map((r) => line(`${r.location_name} · ${r.category}`, fixedFor([r]))).join("");
-  const areaLines = () => [...new Map(areaB.map((b) => [b.location_code, b.location_name])).entries()]
-    .sort((x, y) => x[0].localeCompare(y[0]))
-    .map(([code, name]) => line(name, progressFor(areaB.filter((b) => b.location_code === code).map((b) => b.budget_id), d))).join("")
-    + fixedLines("area_operating");
-  const centralLines = () => centralB.slice().sort((x, y) => x.budget_name.localeCompare(y.budget_name))
-    .map((b) => line(b.budget_name, progressFor([b.budget_id], d))).join("") + fixedLines("central_operating");
-  // Capital and debt (bare): no bar and no plan on the total; only its loan
-  // principal line has one (Ryan, Dec 3).
-  const bucket = (name, p, detail, bare = false) => `<details class="bg-bucket">
-      <summary>${bare
-        ? `<div class="bg-lbar"><span class="bg-lbar-k">${esc(name)}</span><small class="bg-lbar-bare">${esc(L.spentTotal(money(p.spent)))}</small></div>`
-        : labeledBar(name, p.spent, p.planned, p.budget, p.budget ? spendLine(p) : L.spentOnly(money(p.spent)), true)}</summary>
-      ${detail ? `<ul>${detail}</ul>` : ""}</details>`;
-  const buckets = `<div class="bg-buckets">
-      ${bucket(L.buckets.area, pArea, areaLines())}
-      ${bucket(L.buckets.central, pCentral, centralLines())}
-      ${hasFixed ? bucket(L.buckets.payroll, pPay, "") + bucket(L.buckets.occupancy, pOcc, fixedLines("occupancy")) : ""}
-    </div>
-    ${hasFixed && fixedRows("capital_debt").length ? `<div class="bg-buckets bg-capital">
-      <p class="bg-capital-h">${esc(L.capitalHeading)}</p>
-      ${bucket(L.buckets.capital, pCap, fixedLines("capital_debt"), true)}
-      <p class="bg-capital-note">${esc(L.capitalNote)}</p>
-    </div>` : ""}`;
-  const top = many && counted.length ? `<section class="dcard bg-summary"><div class="dcard-h"><h2>${esc(L.allCornerstone)}</h2></div>
+  // Ryan and Chris: the "every dollar" scoreboard, once Finance's payroll and
+  // building rows are loaded (only they can read them).
+  const score = churchWide && (d.fixed ?? []).length > 0;
+  const top = score ? scoreboard(allBudgets, campusAll, d)
+    : many && counted.length ? `<section class="dcard bg-summary"><div class="dcard-h"><h2>${esc(L.allCornerstone)}</h2></div>
       <div class="bg-bigs">
         ${campus.length ? big(L.giving, give.got, give.plan, give.annual, true, L.bigGiveNote(give.label, money(give.annual)), "", give.tick) : ""}
-        ${churchWide
-          ? `<div>${big(L.spending, pSum.spent, pSum.planned, pSum.budget, false, L.bigSpendNote(pSum.label, money(pSum.budget)), "", pSum.label)}${buckets}</div>`
-          : big(L.spending, pAll.spent, pAll.planned, pAll.budget, false, L.bigSpendNote(pAll.label, money(pAll.budget)), L.spendIncludes, pAll.label)}
+        ${big(L.spending, pAll.spent, pAll.planned, pAll.budget, false, L.bigSpendNote(pAll.label, money(pAll.budget)), L.spendIncludes, pAll.label)}
       </div></section>`
     : counted.length ? `<section class="dcard bg-summary"><div class="dcard-h"><h2>${esc(many ? L.allCampuses : L.myMinistries)}</h2></div>
       <div class="bg-stats">
@@ -730,14 +791,14 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
   const rp = progressFor(restricted.map((b) => b.budget_id), d);
   const apart = restricted.length ? `<h2 class="bg-group-h">${esc(L.ryanChrisHeading)}</h2>
     <p class="bg-hint bg-group-sub">${esc(L.ryanChrisNote)}</p>
-    <section class="dcard bg-summary"><div class="bg-bigs">
+    ${score ? "" : `<section class="dcard bg-summary"><div class="bg-bigs">
       ${big(L.spending, rp.spent, rp.planned, rp.budget, false, L.bigSpendNote(rp.label, money(rp.budget)), L.spendIncludes, rp.label)}
-    </div></section>
+    </div></section>`}
     ${restrictedPlaces.map(([code, name]) => campCard(code, name, restricted, otherCampus)).join("")}` : "";
 
-  return `${head(L.throughAll(LONG.format(dateOf(d.load.through_date))))}
-    ${howCurrent()}
-    ${many ? "" : campusIncome(campus, d)}${top}${camps}${apart}`;
+  return `${head(score ? L.score.through(LONG.format(dateOf(d.load.through_date))) : L.throughAll(LONG.format(dateOf(d.load.through_date))))}
+    ${score ? "" : howCurrent()}
+    ${many ? "" : campusIncome(campus, d)}${top}${score ? `<h2 class="bg-group-h">${esc(L.score.drill)}</h2>` : ""}${camps}${apart}`;
   // Church-wide (many campuses): no Campus income card, since each campus card
   // carries its own giving bar. One campus: the earlier layout, unchanged.
 }
