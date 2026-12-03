@@ -1393,3 +1393,20 @@ body.is-viewing-as .preview-badge { bottom: 78px; }
 .bg-capital-note { margin: 0; font-size: .78rem; color: var(--faint); }
 @media (max-width: 760px) { .bg-bucket ul { margin-left: 12px; } }
 .bg-buckets .bg-lbar-bare { font-size: .85rem; color: var(--slate); }
+
+/* Rental income by renter (Dec 3) */
+.bg-rent { margin-top: 12px; }
+.bg-rent-h { margin: 0 0 4px 8px; font-size: .8rem; font-weight: 700; color: var(--slate); }
+.bg-rent .bg-c-months th[scope="row"] small { display: block; font-size: .74rem; font-weight: 400; color: var(--faint); line-height: 1.35; margin-top: 2px; }
+.bg-c-loc > summary { list-style: none; cursor: pointer; }
+.bg-c-loc > summary::-webkit-details-marker { display: none; }
+.bg-c-loc > summary .bg-c-name b::before { content: "›"; display: inline-block; width: 12px; color: var(--faint); transition: transform .15s var(--ease); }
+.bg-c-loc[open] > summary .bg-c-name b::before { transform: rotate(90deg); }
+.bg-c-sub:has(.bg-c-months) { background: #fff; padding: 2px 0 6px; }
+@media (max-width: 760px) {
+  .bg-rent .bg-c-months thead { display: none; }
+  .bg-rent .bg-c-months tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px dashed var(--line); padding: 6px 0; }
+  .bg-rent .bg-c-months th[scope="row"] { grid-column: 1 / -1; border: 0; padding: 0 4px 2px; }
+  .bg-rent .bg-c-months td { border: 0; text-align: left; padding: 2px 4px; }
+  .bg-rent .bg-c-months td::before { content: attr(data-k); display: block; font-size: .7rem; color: var(--faint); }
+}
