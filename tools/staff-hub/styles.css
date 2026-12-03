@@ -1330,14 +1330,6 @@ body.is-viewing-as .preview-badge { bottom: 78px; }
   .bg-c-months th, .bg-c-months td { padding: 7px 4px; }
 }
 
-/* Occupancy by campus and category (Dec 1), under the bucket bars. */
-.bg-occ { margin-left: 128px; font-size: .8rem; }
-.bg-occ summary { cursor: pointer; color: var(--teal-d); font-weight: 600; }
-.bg-occ ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
-.bg-occ li { display: grid; gap: 1px; }
-.bg-occ li b { font-weight: 600; color: var(--slate); }
-.bg-occ li span { color: var(--faint); }
-@media (max-width: 760px) { .bg-occ { margin-left: 0; } }
 
 /* ================= guided tour (tour.js, Dec 2026, look A "Spotlight") =================
    The ring's huge shadow is the dimmed page; the lit spot is the hole in it.
@@ -1385,3 +1377,19 @@ body.is-viewing-as .preview-badge { bottom: 78px; }
 @media (prefers-reduced-motion: reduce) {
   .tour-ring, .tour-card, .tour-dots i { transition: none; }
 }
+
+/* Ryan and Chris (Dec 3): each bucket opens to its detail; Capital and debt
+   sits below the four, outside the total. */
+.bg-bucket > summary { list-style: none; cursor: pointer; border-radius: 8px; }
+.bg-bucket > summary::-webkit-details-marker { display: none; }
+.bg-bucket > summary:hover { background: #F7F9FB; }
+.bg-bucket > summary .bg-lbar-k::before { content: "›"; display: inline-block; width: 12px; color: var(--faint); transition: transform .15s var(--ease); }
+.bg-bucket[open] > summary .bg-lbar-k::before { transform: rotate(90deg); }
+.bg-bucket ul { list-style: none; margin: 6px 0 4px 128px; padding: 0; display: grid; gap: 6px; font-size: .8rem; }
+.bg-bucket li { display: grid; gap: 1px; }
+.bg-bucket li b { font-weight: 600; color: var(--slate); }
+.bg-bucket li span { color: var(--faint); }
+.bg-capital-h { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
+.bg-capital-note { margin: 0; font-size: .78rem; color: var(--faint); }
+@media (max-width: 760px) { .bg-bucket ul { margin-left: 12px; } }
+.bg-buckets .bg-lbar-bare { font-size: .85rem; color: var(--slate); }

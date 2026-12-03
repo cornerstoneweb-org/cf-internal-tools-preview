@@ -270,12 +270,11 @@ export const CONFIG = {
       // What "Spent so far" covers (Ryan, Nov 30: Chris asked in a meeting).
       spendIncludes: "Includes ministry spending only: programs and events, missions and benevolence, equipment, building upkeep, and admin costs. Payroll, rent, utilities and insurance aren't included.",
       // The four "Spent so far" buckets on Ryan and Chris's view (Dec 1).
-      buckets: { area: "Area operating", central: "Central operating", payroll: "Payroll", occupancy: "Occupancy" },
-      bucketNotLoaded: "Not in Finance's budget export yet.",
-      // Show the Payroll and Occupancy rows before Finance's export has them
-      // (Ryan, Dec 1: off for now).
-      bucketsPending: false,
-      occupancyDetail: "Occupancy by campus",
+      buckets: { area: "Area operating", central: "Central operating", payroll: "Payroll", occupancy: "Occupancy", capital: "Capital and debt" },
+      spentOnly: (s) => `${s} spent · not budgeted`,
+      spentTotal: (s) => `${s} spent`,
+      capitalHeading: "Not in the total above",
+      capitalNote: "Capital projects and loan principal. Real money out, but not operating spending. Only loan principal has a plan.",
       giving: "Giving",
       campBudgets: (n) => `${n} ${n === 1 ? "budget" : "budgets"} · tap to see them`,
       rollSpend: (s, p, b) => `${s} spent · ${p} planned so far · ${b} for the year`,
