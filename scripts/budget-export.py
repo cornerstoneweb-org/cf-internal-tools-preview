@@ -54,7 +54,10 @@ def main():
         c, a = text(r["class_code"]), text(r["account_code"])
         posted = text(r["posted_account"])
         txn_rows.append([text(r["budget_id"]), text(r.get("location_code")), text(r["date"]), c, a,
-                         None if posted == a else posted, "e" if r["kind"] == "expense" else "i", num(r["amount"]),
+                         None if posted == a else posted,
+                         # "c": income already inside Campus_Income (Finance, Dec 3)
+                         "e" if r["kind"] == "expense" else "c" if text(r.get("counted_in_campus_income")) == "yes" else "i",
+                         num(r["amount"]),
                          # Finance's rule: anyone not on its cleared list shows generically.
                          text(r["payee_display"]) or ("Individual" if r["kind"] == "income" else "Reimbursement"),
                          text(r["memo_display"]), 1 if text(r["pending_review"]) == "yes" else 0,
@@ -90,8 +93,25 @@ def main():
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     if f"${tag}$" in body:
         sys.exit("Quote tag appears in the data")
+    # The Ryan and Chris sheets and rental detail load with their own calls.
+    a_cols = [f"a{n:02d}" for n in range(1, 13)]
+    blank = lambda v: None if v is None else num(v)
+    extra = {
+        "fixed_costs_replace": [[text(r[k]) for k in ("bucket", "location_code", "location_name", "category")]
+                                + [num(r["annual"]), [num(r[m]) for m in months], [blank(r[a]) for a in a_cols], text(r["note"])]
+                                for r in sheet(wb, "Fixed_Costs")] if "Fixed_Costs" in wb.sheetnames else None,
+        "other_income_replace": [[text(r[k]) for k in ("location_code", "location_name", "account_code", "account_name")]
+                                 + [num(r["annual"]), [num(r[m]) for m in months], [blank(r[a]) for a in a_cols], text(r["note"])]
+                                 for r in sheet(wb, "Other_Income")] if "Other_Income" in wb.sheetnames else None,
+        "rental_detail_replace": [[text(r["location_code"]), text(r["location_name"]), text(r["month"]), text(r["renter"]),
+                                   blank(r["expected"]), num(r["received"]), text(r["note"]) or ""]
+                                  for r in sheet(wb, "Rental_Detail")] if "Rental_Detail" in wb.sheetnames else None,
+    }
     with open(out, "w") as f:
         f.write(f"select private.budget_replace(${tag}${body}${tag}$::jsonb);\n")
+        for fn, rows in extra.items():
+            if rows is not None:
+                f.write(f"select private.{fn}(${tag}${json.dumps(rows, ensure_ascii=False, separators=(',', ':'))}${tag}$::jsonb);\n")
     print({k: len(v) for k, v in payload.items() if isinstance(v, list)}, payload["about"]["through_date"])
 
 
