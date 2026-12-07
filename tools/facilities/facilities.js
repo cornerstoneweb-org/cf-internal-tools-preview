@@ -7,20 +7,19 @@
 //   #/facilities/new          new request form
 //   #/facilities/r/1048       one request
 //
-// Two modes (Nov 30): real data from Supabase (live and localhost), or demo
-// data kept in this browser only (the preview site, or ?demo in the
+// Two modes (Nov 30): real data from Supabase (live, preview site and
+// localhost; Dec 7), or demo data kept in this browser only (?demo in the
 // address). The visibility rules below only decide what to draw; the lock is
 // RLS in the database (db/policies/facility_requests.sql). Real reads and
 // writes live in store.js.
 
 import { CONFIG } from "./config.js";
-import { CAMPUSES, PREVIEW_HOSTS } from "../../config/site.config.js";
+import { CAMPUSES } from "../../config/site.config.js";
 import { demoRequests } from "./demo-data.js";
 import * as store from "./store.js";
 import { changeText } from "./history.js";
 
 const DEMO = CONFIG.demo === true
-  || (CONFIG.demo === "preview" && PREVIEW_HOSTS.includes(location.hostname))
   || new URLSearchParams(location.search).has("demo");
 
 const L = CONFIG.labels;

@@ -12,7 +12,6 @@
 
 import { getClient } from "../../shared/js/supabase.js";
 import { CONFIG } from "./config.js";
-import { PREVIEW_HOSTS } from "../../config/site.config.js";
 
 const L = CONFIG.labels.budget;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -61,7 +60,9 @@ const KEYS = {
 // written back: live reads the same database untouched.
 // Nov 10 (Ryan): localhost shows real numbers for design work; only the
 // hosted preview site stays on placeholders.
-export const DEMO = PREVIEW_HOSTS.includes(location.hostname);
+// Dec 7 (Ryan): the preview site shows real numbers too, a true preview of
+// live. Demo mode is off everywhere; the code stays for design sessions.
+export const DEMO = false;
 
 let cache = null;   // one fetch per page load; a new file means a refresh
 function load() {
