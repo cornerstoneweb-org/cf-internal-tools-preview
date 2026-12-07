@@ -124,7 +124,7 @@ const campuses = () => CAMPUSES.filter((c) => !CONFIG.campusExclude.includes(c.i
 // home campus is not on the list gets nothing picked.
 // CONFIG.demoHomeCampus is only used when the page runs outside the hub.
 let ctxHomeCampus;   // undefined until the hub passes one in
-const homeCampus = () => ctxHomeCampus != null ? ctxHomeCampus : (DEMO ? CONFIG.demoHomeCampus : null);
+const homeCampus = () => ctxHomeCampus !== undefined ? ctxHomeCampus : (DEMO ? CONFIG.demoHomeCampus : null);
 const campusName = (id) => CAMPUSES.find((c) => c.id === id)?.name ?? id;
 const statusOf = (id) => CONFIG.statuses.find((s) => s.id === id) ?? CONFIG.statuses[0];
 const priOf = (id) => CONFIG.priorities.find((p) => p.id === id) ?? CONFIG.priorities.find((p) => p.id === "normal");
