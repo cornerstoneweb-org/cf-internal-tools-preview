@@ -77,10 +77,9 @@ export const CONFIG = {
     startShort: "Start",
     tellName: (n) => `Tell ${n}`,
 
-    // Corner badge on the preview site (PREVIEW_HOSTS in site.config.js)
-    previewBadge: "Demo site · placeholder numbers",
-    localBadge: "Local copy · real numbers",
-    previewBadgeNote: "Preview and demo site. Budget amounts and transactions are placeholders. Not what staff see.",
+    // Badge on the preview site and localhost (PREVIEW_HOSTS in site.config.js)
+    previewBadge: "Preview",
+    previewBadgeNote: "Preview site. Real data, same as live. Staff use the live site.",
 
     // Staff directory
     dirSearch: "Search by name or role",
