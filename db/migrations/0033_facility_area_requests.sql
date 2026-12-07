@@ -11,11 +11,18 @@
 --
 -- Campus ids match tools/facilities/config.js: livermore, brentwood,
 -- walnut-creek, plus 'all' for Everyone.
+--
+-- Keys requests can never be area requests: area staff read the whole row
+-- through the API, which would include keys_who and keys_where (who gets a
+-- key and to what). So area_campuses must stay null when type = 'keys'
+-- (types from 0005: 'repair', 'keys').
 
 alter table public.facility_requests add column area_campuses text[]
   check (area_campuses is null
          or (cardinality(area_campuses) between 1 and 4
              and area_campuses <@ array['livermore','brentwood','walnut-creek','all']));
+alter table public.facility_requests add constraint facility_requests_area_not_keys
+  check (area_campuses is null or type <> 'keys');
 
 create or replace function private.sees_facility_area_request(rid bigint)
 returns boolean language sql stable security definer set search_path = ''
