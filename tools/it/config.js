@@ -7,10 +7,10 @@ export const CONFIG = {
   name: "IT Requests",
   owner: "Dennis",
 
-  // "preview": demo data on the preview site only (or with ?demo in the
-  // address); real Supabase data on live and localhost. Tables are in
-  // (0027, applied 2026-12-01).
-  demo: "preview",
+  // true: demo data everywhere. false: real Supabase data on live, the
+  // preview site and localhost; ?demo in the address still shows demo data
+  // (Ryan, 2026-12-07). Tables are in (0027, applied 2026-12-01).
+  demo: false,
   demoHomeCampus: "livermore",  // mockup stand-in for the signed-in person's campus
 
   // Approvals are built (copied from Facilities) but off.

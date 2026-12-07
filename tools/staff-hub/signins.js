@@ -6,14 +6,14 @@
 // 0029_admin_sign_ins.sql) returns nothing to anyone without the admin role.
 // The page only hides the menu item and the route from everyone else.
 //
-// On the preview site the list shows made-up people, like the other tools.
+// With ?demo in the address the list shows made-up people. The preview site
+// shows the real list, like live (Dec 7).
 
 import { getClient } from "../../shared/js/supabase.js";
 import { CONFIG } from "./config.js";
-import { PREVIEW_HOSTS } from "../../config/site.config.js";
 
 const L = CONFIG.labels.signIns;
-const DEMO = PREVIEW_HOSTS.includes(location.hostname) || new URLSearchParams(location.search).has("demo");
+const DEMO = new URLSearchParams(location.search).has("demo");
 const TZ = "America/Los_Angeles";
 const DAY = 86400000;
 

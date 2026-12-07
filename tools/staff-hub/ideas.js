@@ -8,15 +8,15 @@
 // not by this file. Votes are private: the page reads only the person's own
 // votes plus totals from idea_vote_counts().
 //
-// On the preview site the board runs on made-up ideas kept in this browser,
-// so testing there never writes to the real database.
+// With ?demo in the address the board runs on made-up ideas kept in this
+// browser, so design work never writes to the real database. The preview
+// site uses real ideas, like live (Dec 7).
 
 import { getClient } from "../../shared/js/supabase.js";
 import { CONFIG } from "./config.js";
-import { PREVIEW_HOSTS } from "../../config/site.config.js";
 
 const L = CONFIG.labels.ideas;
-const DEMO = PREVIEW_HOSTS.includes(location.hostname) || new URLSearchParams(location.search).has("demo");
+const DEMO = new URLSearchParams(location.search).has("demo");
 const DEMO_KEY = "cf-ideas-demo-v1";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

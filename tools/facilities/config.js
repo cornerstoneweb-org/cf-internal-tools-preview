@@ -10,10 +10,10 @@ export const CONFIG = {
   name: "Facilities Requests",
   owner: "Joe",
 
-  // true: demo data everywhere. "preview": demo data on the preview site
-  // only (or with ?demo in the address); real Supabase data on live and
-  // localhost (Ryan, 2026-11-30).
-  demo: "preview",
+  // true: demo data everywhere. false: real Supabase data on live, the
+  // preview site and localhost; ?demo in the address still shows demo data
+  // (Ryan, 2026-12-07: preview is a true preview of live).
+  demo: false,
   demoHomeCampus: "livermore",  // mockup stand-in for the signed-in person's campus
 
   // Feature switches. Approvals are built but off for v1 (tracking only).

@@ -628,11 +628,12 @@ body.is-locked .gnav, body.is-locked .main, body.is-locked .skip, body.is-locked
 #view > .page-title { margin: var(--space-4) 0 0; }
 #view > .page-title + .page-sub { margin-bottom: var(--space-3); }
 
-/* Preview site badge (PREVIEW_HOSTS in site.config.js). Never on live. */
+/* Preview badge (preview site and localhost, PREVIEW_HOSTS in site.config.js).
+   A small orange pill at the bottom. Never on live. */
 .preview-badge { position: fixed; left: 12px; bottom: 12px; z-index: 1000; pointer-events: none;
-  padding: 7px 14px; border-radius: 999px; background: var(--orange); color: var(--jungle);
-  font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
-  box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
+  padding: 3px 10px; border-radius: 999px; background: var(--orange); color: var(--jungle);
+  font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  box-shadow: 0 1px 4px rgb(0 0 0 / .18); }
 
 /* ---------- Quick links: Edit button and picker (2026-10-25) ---------- */
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1236,15 +1237,13 @@ body.is-viewing-as .main { padding-bottom: 76px; }
 @media (max-width: 760px) { .bg-bigs { grid-template-columns: minmax(0, 1fr); } }
 .bg-bigs { align-items: start; }
 
-/* Demo pill (Nov 10): centered at the bottom and a bit bigger. It sits above
-   the "Viewing as" bar when that is showing. */
-.preview-badge { left: 50%; bottom: 16px; transform: translateX(-50%); padding: 9px 20px; font-size: .9rem; white-space: nowrap; }
+/* Preview pill (Nov 10, smaller Dec 7): centered at the bottom. It sits
+   above the "Viewing as" bar when that is showing. */
+.preview-badge { left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap; }
 body.is-viewing-as .preview-badge { bottom: 78px; }
 @media (max-width: 620px) {
-  .preview-badge { font-size: .8rem; padding: 8px 16px; }
   body.is-viewing-as .preview-badge { bottom: 92px; }
 }
-.preview-badge.is-local { background: var(--jungle); color: #fff; }
 /* Central Services and Online: their own group under the campuses (Nov 17). */
 .bg-group-h { margin: 28px 0 4px; font-size: 1.15rem; font-weight: 700; color: var(--ink); }
 .bg-group-sub { margin: 0 0 12px; }
