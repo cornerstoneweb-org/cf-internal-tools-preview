@@ -11,7 +11,9 @@ create table private.budget_access_grants (
 alter table private.budget_access_grants enable row level security;
 revoke all on private.budget_access_grants from public, anon, authenticated;
 
-insert into private.budget_access_grants values ('dennist@cornerstoneweb.org', '90-it', 'owner');
+-- The grant row itself was added through the Supabase connector with Ryan's
+-- OK on Dec 2, the same way app_roles rows are handled, so no emails sit in
+-- this public file.
 
 create or replace function private.can_see_budget(b text)
 returns boolean language sql stable security definer set search_path = ''

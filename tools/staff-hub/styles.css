@@ -1234,11 +1234,7 @@ body.is-viewing-as .main { padding-bottom: 76px; }
 .bg-big .bg-bar { margin-top: 22px; }
 .bg-big small { margin-top: 6px; font-size: .78rem; color: var(--faint); }
 @media (max-width: 760px) { .bg-bigs { grid-template-columns: minmax(0, 1fr); } }
-/* Ryan and Chris (Dec 1): the four "Spent so far" buckets under the big bar. */
 .bg-bigs { align-items: start; }
-.bg-buckets { display: grid; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-.bg-buckets .bg-lbar { grid-template-columns: 118px minmax(0, 1fr); }
-.bg-buckets .bg-lbar-none { grid-column: 2; font-style: italic; }
 
 /* Demo pill (Nov 10): centered at the bottom and a bit bigger. It sits above
    the "Viewing as" bar when that is showing. */
@@ -1378,22 +1374,6 @@ body.is-viewing-as .preview-badge { bottom: 78px; }
   .tour-ring, .tour-card, .tour-dots i { transition: none; }
 }
 
-/* Ryan and Chris (Dec 3): each bucket opens to its detail; Capital and debt
-   sits below the four, outside the total. */
-.bg-bucket > summary { list-style: none; cursor: pointer; border-radius: 8px; }
-.bg-bucket > summary::-webkit-details-marker { display: none; }
-.bg-bucket > summary:hover { background: #F7F9FB; }
-.bg-bucket > summary .bg-lbar-k::before { content: "›"; display: inline-block; width: 12px; color: var(--faint); transition: transform .15s var(--ease); }
-.bg-bucket[open] > summary .bg-lbar-k::before { transform: rotate(90deg); }
-.bg-bucket ul { list-style: none; margin: 6px 0 4px 128px; padding: 0; display: grid; gap: 6px; font-size: .8rem; }
-.bg-bucket li { display: grid; gap: 1px; }
-.bg-bucket li b { font-weight: 600; color: var(--slate); }
-.bg-bucket li span { color: var(--faint); }
-.bg-capital-h { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
-.bg-capital-note { margin: 0; font-size: .78rem; color: var(--faint); }
-@media (max-width: 760px) { .bg-bucket ul { margin-left: 12px; } }
-.bg-buckets .bg-lbar-bare { font-size: .85rem; color: var(--slate); }
-
 /* Rental income by renter (Dec 3) */
 .bg-rent { margin-top: 12px; }
 .bg-rent-h { margin: 0 0 4px 8px; font-size: .8rem; font-weight: 700; color: var(--slate); }
@@ -1402,7 +1382,7 @@ body.is-viewing-as .preview-badge { bottom: 78px; }
 .bg-c-loc > summary::-webkit-details-marker { display: none; }
 .bg-c-loc > summary .bg-c-name b::before { content: "›"; display: inline-block; width: 12px; color: var(--faint); transition: transform .15s var(--ease); }
 .bg-c-loc[open] > summary .bg-c-name b::before { transform: rotate(90deg); }
-.bg-c-sub:has(.bg-c-months) { background: #fff; padding: 2px 0 6px; }
+.bg-c-sub.bg-rent { background: #fff; padding: 2px 0 6px; }
 @media (max-width: 760px) {
   .bg-rent .bg-c-months thead { display: none; }
   .bg-rent .bg-c-months tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px dashed var(--line); padding: 6px 0; }
@@ -1413,7 +1393,6 @@ body.is-viewing-as .preview-badge { bottom: 78px; }
 
 /* ---------- Ryan and Chris: every dollar scoreboard (Dec 3, option A) ---------- */
 .sb { margin-bottom: 8px; }
-.sb-through { margin: -8px 0 14px; color: var(--faint); font-size: 1rem; }
 .sb-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .sb-tile { background: #fff; border-radius: 18px; padding: 18px 20px; display: grid; gap: 4px; min-width: 0; }
 .sb-k { font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
@@ -1454,6 +1433,14 @@ body.is-viewing-as .preview-badge { bottom: 78px; }
 .sb-after { flex-basis: 100%; color: var(--slate); padding-left: 14px; }
 .sb-cap ul { margin-top: 10px; }
 .sb-note { margin: 10px 0 0; font-size: .82rem; color: var(--faint); }
+/* Finance's row notes, and a place that opens to its renters (Dec 7) */
+.sb-kid-note { display: block; margin-top: 2px; font-size: .76rem; color: var(--faint); line-height: 1.35; }
+.sb-row li.sb-kid-more { display: block; }
+.sb-kid-more > details > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+.sb-kid-more > details > summary::-webkit-details-marker { display: none; }
+.sb-kid-more > details > summary > span:first-child::before { content: "›"; display: inline-block; width: 12px; color: var(--faint); transition: transform .15s var(--ease); }
+.sb-kid-more > details[open] > summary > span:first-child::before { transform: rotate(90deg); }
+.sb-kid-more .bg-rent { margin-left: 12px; }
 @media (max-width: 760px) {
   .sb-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .sb-tile { padding: 14px 16px; }
