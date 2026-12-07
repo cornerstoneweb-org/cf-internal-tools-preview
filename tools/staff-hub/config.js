@@ -296,7 +296,7 @@ export const CONFIG = {
         occupancy: "Occupancy", notInBudget: "Not in a budget",
         capital: "Capital and debt", capitalWhat: "· building projects, loan principal, equipment",
         after: "Left over after capital and debt:",
-        capitalNote: "Real money out, but not operating spending, so it isn't in Left over. Outside the operating budget. The Finance Committee packet lists the capital commitments.",
+        capitalNote: "Real money out, but not operating spending, so it isn't in Left over. The Finance Committee packet lists the capital commitments.",
         note: "Tap any line to open it. Money in matches the QuickBooks P&L for the closed months. Money out is every operating dollar; depreciation and lease amortization aren't money spent, so they're left out. Only you and Chris see this. Payroll is one total, never by person. Payroll is on a paycheck basis, so Left over won't match the P&L's net income exactly.",
         drill: "Campuses and budgets",
       },
