@@ -270,7 +270,7 @@ export const CONFIG = {
       allCampuses: "All campuses",
       allCornerstone: "All Cornerstone",
       ryanChrisHeading: "Central Services and Online",
-      ryanChrisNote: "Only you and Chris see these. They aren't part of the campus numbers above.",
+      ryanChrisNote: "Only Ryan and Chris see these (plus named owners, like Dennis for IT). They aren't part of the campus numbers above.",
       atLocation: (name, code) => `${name} · location ${code}`,
       bigPlanned: (p) => `of ${p} planned`,
       bigDiff: (a, up, giving) => giving ? (up ? `${a} ahead of plan` : `${a} behind plan`) : (up ? `${a} over plan` : `${a} under plan`),
@@ -298,7 +298,7 @@ export const CONFIG = {
         // Shown after the amount so it's clear what it's left over from (Ryan, Dec 7).
         afterHow: (left, cap) => `(Left over ${left}, less ${cap} of building projects and loan principal)`,
         capitalNote: "Real money out, but not operating spending, so it isn't in Left over. The Finance Committee packet lists the capital commitments.",
-        note: "Tap any line to open it. Money in matches the QuickBooks P&L for the closed months. Money out is every operating dollar; depreciation and lease amortization aren't money spent, so they're left out. Only you and Chris see this. Payroll is one total, never by person. Payroll is on a paycheck basis, so Left over won't match the P&L's net income exactly.",
+        note: "Tap any line to open it. Money in matches the QuickBooks P&L for the closed months. Money out is every operating dollar; depreciation and lease amortization aren't money spent, so they're left out. Only Ryan and Chris see this. Payroll is one total, never by person. Payroll is on a paycheck basis, so Left over won't match the P&L's net income exactly.",
         drill: "Campuses and budgets",
       },
       giving: "Giving",
