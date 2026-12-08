@@ -1117,7 +1117,9 @@ function wireQuickEdit() {
       case "cancel": d.close(); return;
       case "reset":
       case "save": {
-        if (viewingAs) { toast(L.viewAsNoSave); return; }
+        // Not as someone else, and not in the volunteer preview: either would
+        // save a filtered list over the admin's own quick links.
+        if (viewingAs || previewingVolunteer) { toast(L.viewAsNoSave); return; }
         b.disabled = true;
         try {
           if (b.dataset.qe === "reset") { await clearMine("quick_link_prefs"); myQuick = null; }
@@ -1534,6 +1536,8 @@ function mergeProtectedCards(rows) {
       title: r.title, body: r.body ?? "", meta: r.meta ?? undefined,
       owner: r.owner ?? undefined, reviewed: r.reviewed ?? null,
       links: Array.isArray(r.links) ? r.links : [],
+      // A protected card can be marked staff-only on its own (volunteer view).
+      audience: r.audience ?? undefined,
     });
   }
 }
@@ -1714,13 +1718,16 @@ async function start() {
     return showGate(CONFIG.labels.gateNotStaff(session.user.email ?? "That"),
       CONFIG.labels.gateNotStaffButton, () => signOut());
   }
-  const [cards, staff, handbook, quickPrefs, roles] = await Promise.all([
+  const [cards, staff, quickPrefs, rolesOrNull] = await Promise.all([
     selectAll("hub_cards", "sort_order"),
     selectAll("staff_directory", "last_name"),
-    selectAll("handbook_sections", "sort_order"),
     CONFIG.features.quickActions ? selectAll("quick_link_prefs") : [],
     myRoles(),
   ]);
+  // Fail closed: if the roles check itself failed (null), show the volunteer
+  // view rather than everything. A refresh usually fixes it.
+  const rolesFailed = rolesOrNull === null;
+  const roles = rolesOrNull ?? [];
   if (quickPrefs[0]) myQuick = quickPrefs[0].links ?? [];
   mergeProtectedCards(cards);
   loadStaff(staff);
@@ -1730,7 +1737,10 @@ async function start() {
   // Volunteer preview: admins on the preview site only. It wins over view as.
   previewingVolunteer = PREVIEW && isAdmin && rememberedVolunteerPreview();
   if (!previewingVolunteer) forgetVolunteerPreview();
-  volunteer = roles.includes("volunteer") || previewingVolunteer;
+  volunteer = roles.includes("volunteer") || previewingVolunteer || rolesFailed;
+  // Handbook text is never fetched for the volunteer view, so it never
+  // reaches a volunteer's browser.
+  const handbook = volunteer ? [] : await selectAll("handbook_sections", "sort_order");
   const wanted = previewingVolunteer ? null : rememberedViewAs()?.toLowerCase();
   viewingAs = (isAdmin && wanted && STAFF.find((p) => p.email.toLowerCase() === wanted)) || null;
   if (!viewingAs) forgetViewAs();
