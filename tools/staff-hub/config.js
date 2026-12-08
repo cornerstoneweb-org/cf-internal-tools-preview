@@ -123,11 +123,13 @@ export const CONFIG = {
       welcomeTitle: (name) => name ? `Welcome to the Staff Hub, ${name}` : "Welcome to the Staff Hub",
       welcomeBody: "One place for the forms, tools and info you need. Here's a one-minute look around.",
       searchTitle: "Search first",
-      searchBody: "Not sure where something lives? Search here for a form, a person, a policy or a date.",
+      searchBody: "Not sure where something lives? Search here for a form, a tool, a person or a page.",
       requestsTitle: "Requests",
       requestsBody: "Need something from Facilities, IT or Communications? Start every request here.",
       hrTitle: "Human Resources",
       hrBody: "Holidays, pay dates, the Employee Handbook, benefits and the staff roster.",
+      // The same stop for volunteers, who see only the roster under HR.
+      hrBodyVolunteer: "Find anyone on staff in the roster, and chat, call or email them in Teams.",
       brandTitle: "Brand",
       brandBody: "Start your designs in Canva, where our templates, colors and fonts are already set up. Need a logo or our colors fast? They're here.",
       budgetTitle: "Your budget",
@@ -150,7 +152,7 @@ export const CONFIG = {
       formTitlePh: "A short name, like \"Shout-outs board\"",
       formDetails: "Tell us more (optional)",
       formDetailsPh: "What would it do, and who would it help?",
-      formHint: "Ideas are anonymous. Everyone on staff can see them and give a thumbs up or down. Ryan reviews each one.",
+      formHint: "Ideas are anonymous. Everyone with access can see them and give a thumbs up or down. Ryan reviews each one.",
       formSubmit: "Share idea",
       formCancel: "Cancel",
       titleNeeded: "Give your idea a short name.",
@@ -340,6 +342,12 @@ export const CONFIG = {
     viewAsBarNote: (you) => `You're still signed in as ${you}.`,
     viewAsNoSave: "You can't save changes while viewing as someone else.",
 
+    // Volunteer view preview (admins, preview site only). Shows the hub the
+    // way someone with the 'volunteer' role sees it. Hides things; saves nothing.
+    volunteerPreview: "Preview the volunteer view",
+    volunteerBar: "Previewing the volunteer view",
+    volunteerBarNote: "Pay, benefits, the handbook, OnePoint and Ramp are hidden.",
+
     searchPlaceholder: "Search the hub, or ask where something lives",
     sectionSearchPlaceholder: (name) => `Search ${name.toLowerCase()}`,
     noResults: "Nothing matches that.",
@@ -379,7 +387,7 @@ export const CONFIG = {
     ],
     startHere: "Start here",
     homeStart: "Jump right in",   // Home only (Nov 10). Other ideas: "Jump to your favorites", "Frequently used"
-    valueOfWeek: "Staff value of the week",
+    valueOfWeek: "Value of the week",
     moreTools: "Everything else",
     quickHeading: "Your tools",
     quickSub: "The apps and pages you use most. Outside apps open in a new tab.",
@@ -402,7 +410,7 @@ export const CONFIG = {
     quickRemove: (t) => `Remove ${t}`,
     quickGroups: { everyday: "Apps", software: "Software", requests: "Requests", pages: "Staff Hub pages" },
     heroSearch: "Search the hub, or ask where something lives",
-    browseSub: "Everything staff need, in one place.",
+    browseSub: "Everything you need to serve, in one place.",
     laterTitle: "Coming later",
     laterBody: "More is on the way.",
     searchLabel: "Search",

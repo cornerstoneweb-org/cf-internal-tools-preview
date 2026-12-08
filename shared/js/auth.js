@@ -77,7 +77,9 @@ export async function signOut() {
 export async function myRoles() {
   const supabase = await getClient();
   const { data, error } = await supabase.rpc("my_roles");
-  if (error) { console.warn("[auth] my_roles:", error.message); return []; }
+  // null, not [], so a caller can tell "no roles" from "couldn't check"
+  // and fail closed (the Staff Hub then shows the volunteer view).
+  if (error) { console.warn("[auth] my_roles:", error.message); return null; }
   return Array.isArray(data) ? data : [];
 }
 
