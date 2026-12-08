@@ -245,6 +245,16 @@ function closedMonths(about) {
   const ended = new Date(c.getFullYear(), c.getMonth(), c.getDate() + 1).getDate() === 1;
   return Math.max(0, Math.min(monthsIn({ ...about, through_date }) - (ended ? 0 : 1), 12));
 }
+// One date for every Budget page (Ryan, Dec 7): the data as of the
+// books-closed date. Transactions after it are dropped, and the load's
+// through_date becomes the closed date, so totals, progress bars, periods,
+// "planned by now", headers and transaction lists all stop there. Full-year
+// plans are untouched. Running it twice changes nothing.
+function upToClosed(d) {
+  if (!d.load) return d;
+  const through_date = closedDate(d.load);
+  return { ...d, load: { ...d.load, through_date }, txns: d.txns.filter((t) => t.txn_date <= through_date) };
+}
 // The twelve fiscal months, Sep to Aug.
 function monthsList(about) {
   const a = dateOf(about.period_start);
@@ -577,13 +587,13 @@ function classGroups(list, period) {
 function detail(budget, d, period, multi) {
   const t = totals(budget.budget_id, d);
   const months = monthsList(d.load);
-  const through = SHORT.format(dateOf(d.load.through_date));
+  const through = SHORT.format(dateOf(closedDate(d.load)));
   const notes = d.notes.filter((x) => x.budget_id === budget.budget_id);
   const income = accounts(budget.budget_id, "income", d);
   const spentPeriod = sum(d.txns.filter((x) => x.budget_id === budget.budget_id && x.kind === "expense" && inPeriod(x, period)), (x) => x.amount);
   const option = (m, on) => `<option value="${m.i}"${on ? " selected" : ""}>${esc(m.label)}</option>`;
   return `${multi ? `<a class="back-link" href="#/budget">← ${esc(L.back)}</a>` : ""}
-    ${head(L.through(budget.budget_name, LONG.format(dateOf(d.load.through_date))))}
+    ${head(L.through(budget.budget_name, LONG.format(dateOf(closedDate(d.load)))))}
     ${howCurrent()}
     <section class="dcard bg-summary">
       <div class="bg-stats">
@@ -860,7 +870,7 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
     </div></section>`}
     ${restrictedPlaces.map(([code, name]) => campCard(code, name, restricted, otherCampus)).join("")}` : "";
 
-  return `${head(score ? L.score.through(LONG.format(dateOf(closedDate(d.load)))) : L.throughAll(LONG.format(dateOf(d.load.through_date))))}
+  return `${head(score ? L.score.through(LONG.format(dateOf(closedDate(d.load)))) : L.throughAll(LONG.format(dateOf(closedDate(d.load)))))}
     ${score ? "" : howCurrent()}
     ${many ? "" : campusIncome(campus, d)}${top}${score ? `<h2 class="bg-group-h">${esc(L.score.drill)}</h2>` : ""}${camps}${apart}`;
   // Church-wide (many campuses): no Campus income card, since each campus card
@@ -909,7 +919,7 @@ export async function mountBudget(el, { sub, signedInEmail, viewingAsEmail, pers
     return;
   }
   if (mine !== ticket) return;
-  d = withSample(d, (viewingAsEmail ?? signedInEmail)?.toLowerCase(), person);
+  d = upToClosed(withSample(d, (viewingAsEmail ?? signedInEmail)?.toLowerCase(), person));
 
   // An admin viewing as someone: narrow to that person's rows on screen.
   const view = viewingAsEmail?.toLowerCase() ?? null;
