@@ -9,6 +9,11 @@
 //     reviewEvery: 12         months until it needs checking again.
 //                             Omit to use the section default.
 //     links: [{ label, url, note, status }]
+//     audience: "staff"       hidden from volunteers (role 'volunteer').
+//                             Omit for "everyone". Also works on sections,
+//                             quickActions and the announcement. A section's
+//                             defaultAudience covers cards without their own,
+//                             including protected cards from hub_cards.
 //   }
 //
 // link.status:
@@ -122,7 +127,7 @@ export const CONTENT = {
     { icon: "mail",   label: "Email",    note: "Outlook",          accent: "var(--teal)",   url: "https://outlook.office.com/" },
     { icon: "chat",   label: "Teams",    note: "Chat and calls",   accent: "var(--cyan)",   url: "https://teams.microsoft.com/v2/" },
     { icon: "people", label: "Central",  note: "People database",  accent: "var(--jungle)", ink: "var(--lime)", url: "https://cornerstonefellowship.ccbchurch.com/goto/login" },
-    { icon: "clock",  label: "OnePoint", note: "Pay and time off", accent: "var(--orange)", url: "https://secure.onehcm.com/ta/CFLCA.login?rnd=QSZ&NoRedirect=1" },
+    { icon: "clock",  label: "OnePoint", note: "Pay and time off", accent: "var(--orange)", audience: "staff", url: "https://secure.onehcm.com/ta/CFLCA.login?rnd=QSZ&NoRedirect=1" },
     { icon: "wrench", label: "Facilities", note: "Request",       accent: "var(--lime)",   ink: "var(--jungle)", url: "#/facilities" },
     { icon: "person", label: "Roster",   note: "Staff directory",  accent: "#FFFFFF",       ink: "var(--teal)",   url: "#/directory" },
   ],
@@ -138,8 +143,11 @@ export const CONTENT = {
   //           without a title the card shows the full text.
   //   date:   "YYYY-MM-DD", marks the day in Home's "This week". Optional.
   //   dayLabel: short label under that day, e.g. "Open Enrollment due".
+  //   audience: "staff" hides it from volunteers (banner and This week).
+  //           Omit, or "everyone", to show it to everyone signed in.
   announcement: {
     level: "info",
+    audience: "staff",
     label: "Open Enrollment",
     title: "Open Enrollment is open",
     dayLabel: "Open Enrollment due",
@@ -262,14 +270,14 @@ export const CONTENT = {
           ],
         },
         {
-          title: "Ramp",
+          title: "Ramp", audience: "staff",
           body: "Our corporate card and expense platform. Purchasing, real-time spend tracking and automated expense reports.",
           owner: "Ryan",
           reviewed: null,
           links: [{ label: "Log in to Ramp", url: "https://app.ramp.com/sign-in" }],
         },
         {
-          title: "OnePoint", hideBelow: true,
+          title: "OnePoint", hideBelow: true, audience: "staff",
           body: "Your HR dashboard. Pay stubs, time off, benefits and personal information.",
           owner: "Bou",
           reviewed: null,
@@ -283,9 +291,13 @@ export const CONTENT = {
       accent: "var(--sec-hr)",
       title: "Human Resources",
       blurb: "Pay, time off, policies and paperwork.",
+      volunteerBlurb: "Find anyone on staff.",   // what volunteers see instead
       enabled: true,
       layout: "compact",
       reviewEvery: 6,
+      // Volunteers see the Staff Roster card only. Every other card here,
+      // and any protected card added to HR later, is staff-only by default.
+      defaultAudience: "staff",
       cards: [
         {
           title: "Employee Navigator",
@@ -299,7 +311,7 @@ export const CONTENT = {
           search: "employee navigator benefits portal insurance medical dental vision open enrollment",
         },
         {
-          title: "Staff Roster",
+          title: "Staff Roster", audience: "everyone",
           body: "Who does what around here. Chat, call or email anyone on staff.",
           owner: "Bou",
           reviewed: "2025-10-01", // from the old file name, Updated October 2025
@@ -423,14 +435,14 @@ export const CONTENT = {
     },
 
     {
-      id: "paydates",
+      id: "paydates", audience: "staff",
       accent: "var(--sec-hr)",
       title: "Pay Dates",
       blurb: "Paydays are every other Thursday. Earlier when a holiday gets in the way.",
       enabled: true, placement: "linked", parent: "hr", layout: "paydates", cards: [],
     },
     {
-      id: "holidays",
+      id: "holidays", audience: "staff",
       accent: "var(--sec-hr)",
       title: "Holidays",
       blurb: "Days the offices are closed.",
@@ -438,7 +450,7 @@ export const CONTENT = {
     },
 
     {
-      id: "laborlaw",
+      id: "laborlaw", audience: "staff",
       accent: "var(--sec-hr)",
       title: "Labor Law Notices",
       blurb: "The California and federal workplace notices every employee has a right to see.",
@@ -446,7 +458,7 @@ export const CONTENT = {
     },
 
     {
-      id: "handbook",
+      id: "handbook", audience: "staff",
       accent: "var(--sec-hr)",
       title: "Employee Handbook",
       blurb: "Search any policy, or browse by section. Page numbers match the PDF.",

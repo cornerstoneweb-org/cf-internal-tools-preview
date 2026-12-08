@@ -128,6 +128,8 @@ export const CONFIG = {
       requestsBody: "Need something from Facilities, IT or Communications? Start every request here.",
       hrTitle: "Human Resources",
       hrBody: "Holidays, pay dates, the Employee Handbook, benefits and the staff roster.",
+      // The same stop for volunteers, who see only the roster under HR.
+      hrBodyVolunteer: "Find anyone on staff in the roster, and chat, call or email them in Teams.",
       brandTitle: "Brand",
       brandBody: "Start your designs in Canva, where our templates, colors and fonts are already set up. Need a logo or our colors fast? They're here.",
       budgetTitle: "Your budget",
@@ -339,6 +341,12 @@ export const CONFIG = {
     viewAsBar: (name) => `Viewing as ${name}`,
     viewAsBarNote: (you) => `You're still signed in as ${you}.`,
     viewAsNoSave: "You can't save changes while viewing as someone else.",
+
+    // Volunteer view preview (admins, preview site only). Shows the hub the
+    // way someone with the 'volunteer' role sees it. Hides things; saves nothing.
+    volunteerPreview: "Preview the volunteer view",
+    volunteerBar: "Previewing the volunteer view",
+    volunteerBarNote: "Pay, benefits, the handbook, OnePoint and Ramp are hidden.",
 
     searchPlaceholder: "Search the hub, or ask where something lives",
     sectionSearchPlaceholder: (name) => `Search ${name.toLowerCase()}`,
