@@ -925,7 +925,19 @@ export async function mountBudget(el, { sub, signedInEmail, viewingAsEmail, pers
     .map((a) => d.budgets.find((b) => b.budget_id === a.budget_id)?.location_code));
   const campus = view ? d.campus.filter((c) => supervised.has(c.location_code)) : d.campus;
   const picked = budgets.find((b) => b.budget_id === sub) ?? (budgets.length === 1 && !supervised.size ? budgets[0] : null);
-  if (!picked) { el.innerHTML = overview(budgets, d.access, d, email, campus, /lead pastor|executive pastor/i.test(person?.title ?? ""), isAdmin && !view, !!view); return; }
+  // View as someone with the see-all-budgets role (Chris): their scoreboard
+  // rows are the same as the admin's, so show it (Ryan, Dec 7; 0037). The
+  // database answers this only for an admin; anyone else gets false.
+  let viewSeesAll = false;
+  if (view && isAdmin && !picked) {
+    try {
+      const supabase = await getClient();
+      const { data } = await supabase.rpc("admin_view_has_budgets_all", { target_email: view });
+      viewSeesAll = data === true;
+    } catch (e) { console.warn("[budget]", e?.message); }
+    if (mine !== ticket) return;
+  }
+  if (!picked) { el.innerHTML = overview(budgets, d.access, d, email, campus, /lead pastor|executive pastor/i.test(person?.title ?? ""), isAdmin && !view, !!view && !viewSeesAll); return; }
 
   const draw = () => {
     const last = Math.min(monthsIn(d.load), 12) - 1;
