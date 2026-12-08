@@ -16,6 +16,6 @@
 --
 -- Last change to this constraint: 0027 (added 'it').
 
-alter table private.app_roles drop constraint app_roles_role_check;
+alter table private.app_roles drop constraint if exists app_roles_role_check;
 alter table private.app_roles add constraint app_roles_role_check
   check (role in ('facilities','it','admin','budgets_all','volunteer'));
