@@ -460,7 +460,7 @@ function homeView() {
   return `${head}${start}${valueOfWeekHTML()}${quick}${values}${tiles}${panels}${weekCardHTML("end")}`;
 }
 
-// One staff value a week, in order, changing every Monday on its own.
+// One value a week, in order, changing every Monday on its own.
 function valueOfWeekHTML() {
   const s = sections().find((x) => x.id === "values" && x.enabled);
   if (!s?.cards.length) return "";

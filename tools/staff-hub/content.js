@@ -30,7 +30,7 @@
 const HANDBOOK_PDF = "https://cornerstoneweb-my.sharepoint.com/:b:/g/personal/ryanb_cornerstoneweb_org/IQC3-R_S5lvEQp8Csz8F1v3DARTI-WGY6EBBnGu4jZEU-M8?e=OW1O0L";
 
 export const CONTENT = {
-  tagline: "Everything staff need, in one place.",
+  tagline: "Everything you need to serve, in one place.",
 
   // HR dates. Source: HR's 2026 Pay Day Notice and 2026/2027 Holidays PDFs.
   // Public-safe (no pay amounts, nothing personal). Add next year's rows
@@ -475,7 +475,7 @@ export const CONTENT = {
     {
       id: "values", icon: "heart",
       accent: "var(--sec-values)",
-      title: "Our Staff Values",
+      title: "Our Values",
       blurb: "The five we hold each other to.",
       enabled: true,
       // Its own page since Oct 29 (Ryan): off Home, listed under General.
