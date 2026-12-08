@@ -750,7 +750,7 @@ function scoreboard(allBudgets, campusAll, d) {
     </div>
     ${cap.length ? `<details class="dcard sb-cap"><summary><span class="sb-cap-h"><b>${esc(S.capital)}</b> <span class="sb-muted">${esc(S.capitalWhat)}</span></span>
         <span class="sb-cap-a">${amt(capA)} ${esc(S.outWord)}</span>
-        <span class="sb-after">${esc(S.after)} <b class="${left.a - capA < 0 ? "sb-bad" : "sb-good"}" title="${esc(money(left.a - capA))}">${esc(KFMT(left.a - capA))}</b></span></summary>
+        <span class="sb-after">${esc(S.after)} <b class="${left.a - capA < 0 ? "sb-bad" : "sb-good"}" title="${esc(money(left.a - capA))}">${esc(KFMT(left.a - capA))}</b> <span class="sb-muted">${esc(S.afterHow(KFMT(left.a), KFMT(capA)))}</span></span></summary>
       <ul>${cap.map((k) => `<li><span>${esc(k.name)}${notesOf(k)}</span><span>${amt(k.a)}${k.y ? ` · ${vs(k, false)}` : ""}</span></li>`).join("")}</ul>
       <p class="sb-note">${esc(S.capitalNote)}</p></details>` : ""}
     <p class="sb-note">${esc(S.note)}</p>
