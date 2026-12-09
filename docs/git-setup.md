@@ -53,7 +53,7 @@ Then create `~/.gitconfig-cornerstone`:
 cd ~/Projects/cornerstone/cf-internal-tools
 git config user.email     # CF address
 
-cd ~/Projects/touchpoint
+cd ~/Projects/<any personal repo>
 git config user.email     # personal address
 ```
 

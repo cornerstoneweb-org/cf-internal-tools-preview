@@ -161,7 +161,25 @@ const SECTIONS = CONTENT.sections.map((s) => ({
     ? { ...c, links: c.links.map((l) => hiddenUrl(l.url) ? { label: l.label, url: null, status: "pending" } : l) }
     : c),
 }));
-const QUICK_ACTIONS = (CONTENT.quickActions ?? []).filter((a) => !hiddenUrl(a.url));
+let QUICK_ACTIONS = (CONTENT.quickActions ?? []).filter((a) => !hiddenUrl(a.url));
+
+/* Volunteer view (Ryan, Dec 8, 2026). Someone with the 'volunteer' role in
+   private.app_roles (public.my_roles) sees the hub without pay, benefits, the
+   handbook, labor notices, OnePoint or Ramp. Anything marked audience: "staff"
+   in content.js (or under a section with defaultAudience: "staff") is taken
+   out before the first draw, so menus, pages, links and search all lose it
+   together. This only changes what the page shows. What a volunteer can read
+   in the database is a separate rule, still to come. */
+let volunteer = false;
+const staffOnly = (x, section) => (x?.audience ?? section?.defaultAudience ?? "everyone") === "staff";
+function applyVolunteerView() {
+  for (const s of SECTIONS) {
+    if (staffOnly(s)) { s.enabled = false; s.teaser = false; s.cards = []; continue; }
+    s.cards = s.cards.filter((c) => !staffOnly(c, s));
+    if (s.volunteerBlurb) s.blurb = s.volunteerBlurb;
+  }
+  QUICK_ACTIONS = QUICK_ACTIONS.filter((a) => !staffOnly(a));
+}
 const slug = (t) => String(t ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 // Quick links each person can choose (2026-10-25). Only the hub's own links
@@ -460,7 +478,7 @@ function homeView() {
   return `${head}${start}${valueOfWeekHTML()}${quick}${values}${tiles}${panels}${weekCardHTML("end")}`;
 }
 
-// One staff value a week, in order, changing every Monday on its own.
+// One value a week, in order, changing every Monday on its own.
 function valueOfWeekHTML() {
   const s = sections().find((x) => x.id === "values" && x.enabled);
   if (!s?.cards.length) return "";
@@ -1099,7 +1117,9 @@ function wireQuickEdit() {
       case "cancel": d.close(); return;
       case "reset":
       case "save": {
-        if (viewingAs) { toast(L.viewAsNoSave); return; }
+        // Not as someone else, and not in the volunteer preview: either would
+        // save a filtered list over the admin's own quick links.
+        if (viewingAs || previewingVolunteer) { toast(L.viewAsNoSave); return; }
         b.disabled = true;
         try {
           if (b.dataset.qe === "reset") { await clearMine("quick_link_prefs"); myQuick = null; }
@@ -1184,6 +1204,7 @@ const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h <
 function activeAnnouncement() {
   const a = CONTENT.announcement;
   if (!CONFIG.features.announcement || !a?.text) return null;
+  if (volunteer && staffOnly(a)) return null;   // audience: "staff"
   if (a.until) {
     const until = new Date(a.until + "T23:59:59");
     if (!Number.isNaN(until.getTime()) && Date.now() > until.getTime()) return null;
@@ -1228,7 +1249,8 @@ function noticeCardHTML() {
 }
 
 // This week, Monday to Sunday: today ringed, and the notice's date, paydays
-// and office holidays marked. Every date comes from content.js.
+// and office holidays marked. Every date comes from content.js. Volunteers
+// get no payday marks (and no staff-only notice, see activeAnnouncement).
 function weekCardHTML(where = "top") {
   const L = CONFIG.labels;
   const iso = (d) => d.toLocaleDateString("en-CA");
@@ -1237,7 +1259,7 @@ function weekCardHTML(where = "top") {
   const n = activeAnnouncement();
   if (n?.a.date) add(n.a.date, n.a.dayLabel ?? n.a.title ?? n.tag, "notice");
   for (const [d, name] of CONTENT.holidays ?? []) add(d, `${name} (${L.weekClosed})`, "holiday");
-  for (const [d] of CONTENT.payDates ?? []) add(d, L.weekPayday, "payday");
+  if (!volunteer) for (const [d] of CONTENT.payDates ?? []) add(d, L.weekPayday, "payday");
   const now = new Date();
   const mon = new Date(now); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
   const today = iso(now);
@@ -1365,7 +1387,7 @@ function route() {
   // Staff sign-ins: admins only, and not while viewing as someone. The
   // database returns nothing to anyone else either (admin_sign_ins()).
   if (id === "sign-ins") {
-    if (!hubAdmin || viewingAs) { location.replace("#/"); return; }
+    if (!hubAdmin || viewingAs || previewingVolunteer) { location.replace("#/"); return; }
     renderNav(null);
     $("search").placeholder = CONFIG.labels.searchPlaceholder;
     document.title = `${CONFIG.labels.signIns.title} · Staff Hub`;
@@ -1424,7 +1446,7 @@ function route() {
   }
   if (section?.layout === "ideas") {
     $("search").placeholder = CONFIG.labels.searchPlaceholder;
-    mountIdeas($("view"), { isAdmin: hubAdmin && !viewingAs, toast, userName: firstName });
+    mountIdeas($("view"), { isAdmin: hubAdmin && !viewingAs && !previewingVolunteer, toast, userName: firstName });
   }
   if (section?.layout === "brand") wireSwatches();
   if (section?.layout === "directory") wireDirectory();
@@ -1514,6 +1536,8 @@ function mergeProtectedCards(rows) {
       title: r.title, body: r.body ?? "", meta: r.meta ?? undefined,
       owner: r.owner ?? undefined, reviewed: r.reviewed ?? null,
       links: Array.isArray(r.links) ? r.links : [],
+      // A protected card can be marked staff-only on its own (volunteer view).
+      audience: r.audience ?? undefined,
     });
   }
 }
@@ -1543,7 +1567,7 @@ function renderMe(session) {
   // The footer always tells the truth about who is really signed in.
   $("me-line").innerHTML = `${esc(CONFIG.labels.signedInAs)} ${esc(session.user.email ?? name)} ·
     <button type="button" class="linkish" id="sign-out">${esc(CONFIG.labels.signOut)}</button>`;
-  const out = () => { forgetViewAs(); signOut(); };
+  const out = () => { forgetViewAs(); forgetVolunteerPreview(); signOut(); };
   $("sign-out").addEventListener("click", out);
   $("menu-sign-out").onclick = out;
 }
@@ -1572,20 +1596,57 @@ function switchViewAs(email) {
     if (email) sessionStorage.setItem(VIEW_AS_KEY, email);
     else sessionStorage.removeItem(VIEW_AS_KEY);
   } catch { toast(CONFIG.labels.viewAsNoSave); return; }
+  forgetVolunteerPreview();
+  location.reload();
+}
+
+/* Preview the volunteer view (admins, preview site and localhost only).
+   Turns on the volunteer view above for this tab, so it can be checked
+   before anyone actually has the 'volunteer' role. Like "view as", it only
+   changes what this tab shows: the session, the database and RLS stay the
+   admin's own. It never appears on the live site (PREVIEW is false there). */
+const VOLUNTEER_KEY = "cf-hub-preview-volunteer";   // sessionStorage: ends with the tab
+let previewingVolunteer = false;
+function rememberedVolunteerPreview() {
+  try { return sessionStorage.getItem(VOLUNTEER_KEY) === "1"; } catch { return false; }
+}
+function forgetVolunteerPreview() {
+  try { sessionStorage.removeItem(VOLUNTEER_KEY); } catch { /* fine */ }
+}
+function switchVolunteerPreview(on) {
+  try {
+    if (on) { sessionStorage.setItem(VOLUNTEER_KEY, "1"); sessionStorage.removeItem(VIEW_AS_KEY); }
+    else sessionStorage.removeItem(VOLUNTEER_KEY);
+  } catch { toast(CONFIG.labels.viewAsNoSave); return; }
+  location.hash = "#/home";
   location.reload();
 }
 
 function renderViewAs(session, isAdmin) {
   const L = CONFIG.labels;
-  $("menu-view-as").hidden = !isAdmin;
+  const looking = Boolean(viewingAs || previewingVolunteer);
+  $("menu-view-as").hidden = !isAdmin || previewingVolunteer;
   $("menu-view-as").onclick = () => { closeMenu(); openViewAsPicker(session); };
-  $("menu-view-exit").hidden = !viewingAs;
-  $("menu-sign-ins").hidden = !isAdmin || !!viewingAs;
+  const vol = $("menu-volunteer");
+  if (vol) {
+    vol.textContent = L.volunteerPreview;
+    vol.hidden = !(PREVIEW && isAdmin) || looking;
+    vol.onclick = () => { closeMenu(); switchVolunteerPreview(true); };
+  }
+  $("menu-view-exit").hidden = !looking;
+  $("menu-sign-ins").hidden = !isAdmin || looking;
   $("menu-sign-ins").onclick = () => { closeMenu(); location.hash = "#/sign-ins"; };
-  $("menu-view-exit").onclick = () => switchViewAs(null);
-  document.body.classList.toggle("is-viewing-as", !!viewingAs);
+  $("menu-view-exit").onclick = () => (previewingVolunteer ? switchVolunteerPreview(false) : switchViewAs(null));
+  document.body.classList.toggle("is-viewing-as", looking);
   const bar = $("va-bar");
-  bar.hidden = !viewingAs;
+  bar.hidden = !looking;
+  if (previewingVolunteer) {
+    bar.innerHTML = `<span class="va-bar-text"><b>${esc(L.volunteerBar)}</b>
+        <span>${esc(L.volunteerBarNote)}</span></span>
+      <button type="button" class="va-bar-exit" id="va-exit">${esc(L.viewAsExit)}</button>`;
+    $("va-exit").onclick = () => switchVolunteerPreview(false);
+    return;
+  }
   if (!viewingAs) return;
   bar.innerHTML = `<span class="va-bar-text"><b>${esc(L.viewAsBar(personName(viewingAs)))}</b>
       <span>${esc(L.viewAsBarNote(displayName(session)))}</span></span>
@@ -1657,24 +1718,41 @@ async function start() {
     return showGate(CONFIG.labels.gateNotStaff(session.user.email ?? "That"),
       CONFIG.labels.gateNotStaffButton, () => signOut());
   }
-  const [cards, staff, handbook, quickPrefs, roles] = await Promise.all([
+  const [cards, staff, quickPrefs, rolesOrNull] = await Promise.all([
     selectAll("hub_cards", "sort_order"),
     selectAll("staff_directory", "last_name"),
-    selectAll("handbook_sections", "sort_order"),
     CONFIG.features.quickActions ? selectAll("quick_link_prefs") : [],
     myRoles(),
   ]);
+  // Fail closed: if the roles check itself failed (null), show the volunteer
+  // view rather than everything. A refresh usually fixes it.
+  const rolesFailed = rolesOrNull === null;
+  const roles = rolesOrNull ?? [];
   if (quickPrefs[0]) myQuick = quickPrefs[0].links ?? [];
   mergeProtectedCards(cards);
   loadStaff(staff);
   // Only an admin can be viewing as someone. Anyone else loses the leftover.
   const isAdmin = roles.includes("admin");
   hubAdmin = isAdmin;
-  const wanted = rememberedViewAs()?.toLowerCase();
+  // Volunteer preview: admins on the preview site only. It wins over view as.
+  previewingVolunteer = PREVIEW && isAdmin && rememberedVolunteerPreview();
+  if (!previewingVolunteer) forgetVolunteerPreview();
+  volunteer = roles.includes("volunteer") || previewingVolunteer || rolesFailed;
+  // Handbook text is never fetched for the volunteer view, so it never
+  // reaches a volunteer's browser.
+  const handbook = volunteer ? [] : await selectAll("handbook_sections", "sort_order");
+  const wanted = previewingVolunteer ? null : rememberedViewAs()?.toLowerCase();
   viewingAs = (isAdmin && wanted && STAFF.find((p) => p.email.toLowerCase() === wanted)) || null;
   if (!viewingAs) forgetViewAs();
   showBudgetNav = await hasBudget({ signedInEmail: session.user.email, viewingAsEmail: viewingAs?.email, isAdmin,
     person: viewingAs ?? staff.find((p) => p.email?.toLowerCase() === session.user.email?.toLowerCase()) });
+  // A volunteer has no budget unless one is assigned, and the admin
+  // previewing as one shouldn't see the admin's own.
+  if (previewingVolunteer) {
+    showBudgetNav = false;
+    const b = sections().find((x) => x.layout === "budget");
+    if (b) b.enabled = false;
+  }
   loadHandbook(handbook);
   // Labor law notices become cards too, so the main search finds "sick leave".
   const labor = sections().find((x) => x.id === "laborlaw");
@@ -1682,6 +1760,8 @@ async function start() {
     title: n.title, body: `${n.group} notice from ${n.agency}.`, owner: "Bou", reviewed: null, generated: true,
     links: [{ label: "Download PDF", url: LABOR_DIR + n.file, download: true }],
   }));
+  // Last, after every card is loaded, so search can't find what's hidden.
+  if (volunteer) applyVolunteerView();
   $("signin").hidden = true;
   document.body.classList.remove("is-locked");
   renderMe(session);
@@ -1690,7 +1770,7 @@ async function start() {
   $("menu-tour").textContent = CONFIG.labels.tour.menuItem;
   $("menu-tour").onclick = () => { closeMenu(); runTour(session); };
   // First sign-in on this browser: show the tour (not while viewing as someone).
-  if (!viewingAs && !tourSeen(session.user.id)) setTimeout(() => runTour(session), 600);
+  if (!viewingAs && !previewingVolunteer && !tourSeen(session.user.id)) setTimeout(() => runTour(session), 600);
 }
 
 /* ================= guided tour (tour.js) ================= */
@@ -1702,7 +1782,7 @@ function runTour(session) {
     { title: T.welcomeTitle(firstName), body: T.welcomeBody },
     { title: T.searchTitle, body: T.searchBody, target: { desktop: ".top-search", phone: "#search-open" } },
     { title: T.requestsTitle, body: T.requestsBody, menu: true, target: { desktop: "#side-nav a[href='#/requests']", phone: "#side-nav a[href='#/requests']" } },
-    { title: T.hrTitle, body: T.hrBody, menu: true, target: { desktop: "#side-nav a[href='#/hr']", phone: "#side-nav a[href='#/hr']" } },
+    { title: T.hrTitle, body: volunteer ? T.hrBodyVolunteer : T.hrBody, menu: true, target: { desktop: "#side-nav a[href='#/hr']", phone: "#side-nav a[href='#/hr']" } },
     { title: T.brandTitle, body: T.brandBody, menu: true, target: { desktop: "#side-nav a[href='#/brand']", phone: "#side-nav a[href='#/brand']" } },
     { title: T.budgetTitle, body: T.budgetBody, menu: true, target: { desktop: "#side-nav a[href='#/budget']", phone: "#side-nav a[href='#/budget']" } },
     { title: T.endTitle, body: T.endBody, menu: true, target: { desktop: "#side-ideas a", phone: "#side-ideas a" } },
