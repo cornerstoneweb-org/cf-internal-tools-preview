@@ -234,8 +234,21 @@ function monthsIn(about) {
 // booksClosedThrough (config.js). Without the setting, through_date is used.
 // ISO dates, so comparing the strings is enough.
 function closedDate(about) {
-  const c = L.booksClosedThrough;
+  const c = closedSetting();
   return c && c < about.through_date ? c : about.through_date;
+}
+// booksClosedThrough is typed by hand each month, so only a real YYYY-MM-DD
+// that is a month's last day counts (Ryan, Dec 8). Anything else is ignored,
+// with one console warning, and through_date is used instead.
+let warnedClosed = false;
+function closedSetting() {
+  const c = L.booksClosedThrough;
+  if (!c) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c);
+  if (m && +m[2] >= 1 && +m[2] <= 12 && +m[3] === new Date(+m[1], +m[2], 0).getDate()) return c;
+  if (!warnedClosed) console.warn(`[budget] booksClosedThrough "${c}" in config.js isn't a month's last day written as YYYY-MM-DD (like 2026-10-31). Ignoring it and using the load's through date.`);
+  warnedClosed = true;
+  return null;
 }
 // How many whole fiscal months are closed (Sep = 1). A closed date that isn't
 // a month's last day leaves that month out.
@@ -878,6 +891,7 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
 }
 
 const noBudget = () => `${head()}<section class="dcard bg-empty"><h2>${esc(L.noneTitle)}</h2><p>${esc(L.noneBody)}</p></section>`;
+const noneClosed = () => `${head()}<section class="dcard bg-empty"><h2>${esc(L.noneClosedTitle)}</h2><p>${esc(L.noneClosedBody)}</p></section>`;
 
 /* ---------- who gets the Budget link ---------- */
 // The sidebar hides Budget for anyone with no budget (Ryan, 2026-11-30). One
@@ -929,6 +943,9 @@ export async function mountBudget(el, { sub, signedInEmail, viewingAsEmail, pers
     .sort((a, b) => a.location_code.localeCompare(b.location_code) || a.budget_name.localeCompare(b.budget_name));
 
   if (!budgets.length || !d.load) { el.innerHTML = noBudget(); return; }
+  // First load of a new fiscal year before its first month closes: nothing
+  // is closed yet, so say so instead of drawing an empty year.
+  if (monthsIn(d.load) < 1) { el.innerHTML = noneClosed(); return; }
   const email = view ?? signedInEmail?.toLowerCase();
   // RLS already limits campus income; this only narrows it for "view as".
   const supervised = new Set(d.access.filter((a) => a.email === email && a.access_type === "supervisor")
