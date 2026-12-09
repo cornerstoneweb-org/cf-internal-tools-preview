@@ -234,8 +234,21 @@ function monthsIn(about) {
 // booksClosedThrough (config.js). Without the setting, through_date is used.
 // ISO dates, so comparing the strings is enough.
 function closedDate(about) {
-  const c = L.booksClosedThrough;
+  const c = closedSetting();
   return c && c < about.through_date ? c : about.through_date;
+}
+// booksClosedThrough is typed by hand each month, so only a real YYYY-MM-DD
+// that is a month's last day counts (Ryan, Dec 8). Anything else is ignored,
+// with one console warning, and through_date is used instead.
+let warnedClosed = false;
+function closedSetting() {
+  const c = L.booksClosedThrough;
+  if (!c) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c);
+  if (m && +m[2] >= 1 && +m[2] <= 12 && +m[3] === new Date(+m[1], +m[2], 0).getDate()) return c;
+  if (!warnedClosed) console.warn(`[budget] booksClosedThrough "${c}" in config.js isn't a month's last day written as YYYY-MM-DD (like 2026-10-31). Ignoring it and using the load's through date.`);
+  warnedClosed = true;
+  return null;
 }
 // How many whole fiscal months are closed (Sep = 1). A closed date that isn't
 // a month's last day leaves that month out.
@@ -244,6 +257,16 @@ function closedMonths(about) {
   const c = dateOf(through_date);
   const ended = new Date(c.getFullYear(), c.getMonth(), c.getDate() + 1).getDate() === 1;
   return Math.max(0, Math.min(monthsIn({ ...about, through_date }) - (ended ? 0 : 1), 12));
+}
+// One date for every Budget page (Ryan, Dec 7): the data as of the
+// books-closed date. Transactions after it are dropped, and the load's
+// through_date becomes the closed date, so totals, progress bars, periods,
+// "planned by now", headers and transaction lists all stop there. Full-year
+// plans are untouched. Running it twice changes nothing.
+function upToClosed(d) {
+  if (!d.load) return d;
+  const through_date = closedDate(d.load);
+  return { ...d, load: { ...d.load, through_date }, txns: d.txns.filter((t) => t.txn_date <= through_date) };
 }
 // The twelve fiscal months, Sep to Aug.
 function monthsList(about) {
@@ -577,13 +600,13 @@ function classGroups(list, period) {
 function detail(budget, d, period, multi) {
   const t = totals(budget.budget_id, d);
   const months = monthsList(d.load);
-  const through = SHORT.format(dateOf(d.load.through_date));
+  const through = SHORT.format(dateOf(closedDate(d.load)));
   const notes = d.notes.filter((x) => x.budget_id === budget.budget_id);
   const income = accounts(budget.budget_id, "income", d);
   const spentPeriod = sum(d.txns.filter((x) => x.budget_id === budget.budget_id && x.kind === "expense" && inPeriod(x, period)), (x) => x.amount);
   const option = (m, on) => `<option value="${m.i}"${on ? " selected" : ""}>${esc(m.label)}</option>`;
   return `${multi ? `<a class="back-link" href="#/budget">← ${esc(L.back)}</a>` : ""}
-    ${head(L.through(budget.budget_name, LONG.format(dateOf(d.load.through_date))))}
+    ${head(L.through(budget.budget_name, LONG.format(dateOf(closedDate(d.load)))))}
     ${howCurrent()}
     <section class="dcard bg-summary">
       <div class="bg-stats">
@@ -860,7 +883,7 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
     </div></section>`}
     ${restrictedPlaces.map(([code, name]) => campCard(code, name, restricted, otherCampus)).join("")}` : "";
 
-  return `${head(score ? L.score.through(LONG.format(dateOf(closedDate(d.load)))) : L.throughAll(LONG.format(dateOf(d.load.through_date))))}
+  return `${head(score ? L.score.through(LONG.format(dateOf(closedDate(d.load)))) : L.throughAll(LONG.format(dateOf(closedDate(d.load)))))}
     ${score ? "" : howCurrent()}
     ${many ? "" : campusIncome(campus, d)}${top}${score ? `<h2 class="bg-group-h">${esc(L.score.drill)}</h2>` : ""}${camps}${apart}`;
   // Church-wide (many campuses): no Campus income card, since each campus card
@@ -868,6 +891,7 @@ function overview(allBudgets, access, d, email, campus, churchWide = false, admi
 }
 
 const noBudget = () => `${head()}<section class="dcard bg-empty"><h2>${esc(L.noneTitle)}</h2><p>${esc(L.noneBody)}</p></section>`;
+const noneClosed = () => `${head()}<section class="dcard bg-empty"><h2>${esc(L.noneClosedTitle)}</h2><p>${esc(L.noneClosedBody)}</p></section>`;
 
 /* ---------- who gets the Budget link ---------- */
 // The sidebar hides Budget for anyone with no budget (Ryan, 2026-11-30). One
@@ -909,7 +933,7 @@ export async function mountBudget(el, { sub, signedInEmail, viewingAsEmail, pers
     return;
   }
   if (mine !== ticket) return;
-  d = withSample(d, (viewingAsEmail ?? signedInEmail)?.toLowerCase(), person);
+  d = upToClosed(withSample(d, (viewingAsEmail ?? signedInEmail)?.toLowerCase(), person));
 
   // An admin viewing as someone: narrow to that person's rows on screen.
   const view = viewingAsEmail?.toLowerCase() ?? null;
@@ -919,6 +943,9 @@ export async function mountBudget(el, { sub, signedInEmail, viewingAsEmail, pers
     .sort((a, b) => a.location_code.localeCompare(b.location_code) || a.budget_name.localeCompare(b.budget_name));
 
   if (!budgets.length || !d.load) { el.innerHTML = noBudget(); return; }
+  // First load of a new fiscal year before its first month closes: nothing
+  // is closed yet, so say so instead of drawing an empty year.
+  if (monthsIn(d.load) < 1) { el.innerHTML = noneClosed(); return; }
   const email = view ?? signedInEmail?.toLowerCase();
   // RLS already limits campus income; this only narrows it for "view as".
   const supervised = new Set(d.access.filter((a) => a.email === email && a.access_type === "supervisor")

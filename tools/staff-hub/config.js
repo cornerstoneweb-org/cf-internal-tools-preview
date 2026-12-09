@@ -202,6 +202,9 @@ export const CONFIG = {
       loading: "Loading your budget…",
       noneTitle: "You don't have a budget assigned",
       noneBody: "If you think this is a mistake, talk to your supervisor or Ryan.",
+      // A new budget year whose first month hasn't closed yet.
+      noneClosedTitle: "The new budget year is just starting",
+      noneClosedBody: "The first month of this budget year hasn't closed yet. Numbers will show here once it does.",
       errorTitle: "We couldn't load your budget",
       errorBody: "Check your connection and refresh. If it keeps happening, tell Ryan.",
       through: (name, date) => `${name}, updated through ${date}`,
