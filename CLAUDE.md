@@ -24,7 +24,7 @@ members' names, kids' school or grades, health, home address, personal email or 
 photos, household money, or personal projects and their names. That covers code, content, test data,
 placeholders, comments, commit messages, pull requests, database rows and screenshots. Use neutral
 placeholders ("Sample Staff"). Commit only as the church identity (`cfrbicker`, CF email). If you find
-anything personal here, don't copy it anywhere; flag it to Ryan (or Sheldon). Staff and member data
+anything personal here, don't copy it anywhere; flag it to Ryan (or Alfred, his Lead agent). Staff and member data
 follow the privacy rules in this file, which are separate from this one.
 
 ## Local design workflow
